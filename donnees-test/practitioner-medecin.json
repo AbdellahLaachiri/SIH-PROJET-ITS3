@@ -1,0 +1,6 @@
+{
+  "resourceType": "Practitioner",
+  "id": "prac-001",
+  "identifier": [ { "system": "urn:sih-its:practitioner", "value": "prac-001" } ],
+  "name": [ { "family": "Martin", "given": ["Claire"], "prefix": ["Dr"] } ]
+}

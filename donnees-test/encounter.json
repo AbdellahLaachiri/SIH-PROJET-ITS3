@@ -1,0 +1,9 @@
+{
+  "resourceType": "Encounter",
+  "id": "enc-001",
+  "status": "finished",
+  "class": { "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode", "code": "AMB", "display": "ambulatory" },
+  "subject": { "reference": "Patient/pat-001" },
+  "participant": [ { "individual": { "reference": "Practitioner/prac-001" } } ],
+  "reasonCode": [ { "text": "Douleur dans la jambe droite" } ]
+}

@@ -1,0 +1,81 @@
+name: sih-its
+
+services:
+  orthanc:
+    image: orthancteam/orthanc
+    container_name: orthanc
+    restart: unless-stopped
+    environment:
+      ORTHANC_PASSWORD: ${ORTHANC_PASSWORD}
+    ports:
+      - "127.0.0.1:8042:8042"
+      - "127.0.0.1:4242:4242"
+    volumes:
+      - orthanc-db:/var/lib/orthanc/db
+    networks:
+      - services
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: hapi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hapi
+      POSTGRES_USER: hapi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - hapi-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hapi -d hapi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - donnees
+
+  hapi-fhir:
+    image: hapiproject/hapi:latest
+    container_name: hapi-fhir
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/hapi
+      SPRING_DATASOURCE_USERNAME: hapi
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_DRIVERCLASSNAME: org.postgresql.Driver
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
+      SPRING_JPA_PROPERTIES_HIBERNATE_SEARCH_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - services
+      - donnees
+
+  ris:
+    build: ./ris
+    container_name: ris
+    restart: unless-stopped
+    depends_on:
+      - hapi-fhir
+      - orthanc
+    environment:
+      FHIR_URL: http://hapi-fhir:8080/fhir
+      ORTHANC_URL: http://orthanc:8042
+      ORTHANC_USER: orthanc
+      ORTHANC_PASSWORD: ${ORTHANC_PASSWORD}
+      DEFAULT_RADIOLOGIST: prac-002
+    ports:
+      - "127.0.0.1:5050:5000"
+    networks:
+      - services
+
+volumes:
+  orthanc-db:
+    name: orthanc-db
+  hapi-postgres:
+
+networks:
+  services:
+  donnees:

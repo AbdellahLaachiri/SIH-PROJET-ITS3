@@ -1,0 +1,18 @@
+{
+  "resourceType": "ImagingStudy",
+  "id": "img-001",
+  "identifier": [
+    { "system": "urn:dicom:uid", "value": "urn:oid:1.2.826.0.1.3680043.8.498.34959261358872442152349743879860778685" },
+    { "type": { "coding": [ { "system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "ACSN" } ] }, "system": "urn:sih-its:accession", "value": "sr-001" },
+    { "system": "urn:orthanc:study", "value": "334f5206-503067d0-4bff2b90-310a168e-656c4540" }
+  ],
+  "status": "available",
+  "subject": { "reference": "Patient/pat-001" },
+  "encounter": { "reference": "Encounter/enc-001" },
+  "basedOn": [ { "reference": "ServiceRequest/sr-001" } ],
+  "started": "2026-11-07",
+  "modality": [ { "system": "http://dicom.nema.org/resources/ontology/DCM", "code": "CR" } ],
+  "description": "Radiographie jambe droite (tibia-perone)",
+  "numberOfSeries": 1,
+  "numberOfInstances": 1
+}

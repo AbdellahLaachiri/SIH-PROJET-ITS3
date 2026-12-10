@@ -1,0 +1,13 @@
+{
+  "resourceType": "Appointment",
+  "id": "rdv-001",
+  "status": "fulfilled",
+  "basedOn": [ { "reference": "ServiceRequest/sr-001" } ],
+  "description": "Radiographie de la jambe droite (tibia-perone), face et profil",
+  "start": "2026-11-20T09:00:00+01:00",
+  "end": "2026-11-20T09:20:00+01:00",
+  "participant": [
+    { "actor": { "reference": "Patient/pat-001" }, "status": "accepted" },
+    { "actor": { "reference": "Practitioner/prac-002" }, "status": "accepted" }
+  ]
+}

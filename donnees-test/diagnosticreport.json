@@ -1,0 +1,17 @@
+{
+  "resourceType": "DiagnosticReport",
+  "id": "cr-001",
+  "identifier": [ { "system": "urn:sih-its:diagnosticreport", "value": "cr-001" } ],
+  "basedOn": [ { "reference": "ServiceRequest/sr-001" } ],
+  "status": "final",
+  "category": [ { "coding": [ { "system": "http://terminology.hl7.org/CodeSystem/v2-0074", "code": "RAD", "display": "Radiology" } ] } ],
+  "code": { "text": "Radiographie de la jambe droite (tibia-perone), face et profil" },
+  "subject": { "reference": "Patient/pat-001" },
+  "encounter": { "reference": "Encounter/enc-001" },
+  "effectiveDateTime": "2026-11-20",
+  "issued": "2026-11-20T11:00:00+01:00",
+  "performer": [ { "reference": "Practitioner/prac-002" } ],
+  "resultsInterpreter": [ { "reference": "Practitioner/prac-002" } ],
+  "imagingStudy": [ { "reference": "ImagingStudy/img-001" } ],
+  "conclusion": "Pas de fracture visible du tibia ni du perone. Examen fictif a but pedagogique."
+}

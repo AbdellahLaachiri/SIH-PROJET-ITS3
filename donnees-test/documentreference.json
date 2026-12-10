@@ -1,0 +1,19 @@
+{
+  "resourceType": "DocumentReference",
+  "id": "doc-001",
+  "identifier": [ { "system": "urn:sih-its:documentreference", "value": "doc-001" } ],
+  "status": "current",
+  "docStatus": "final",
+  "type": { "coding": [ { "system": "http://loinc.org", "code": "18748-4", "display": "Diagnostic imaging study" } ] },
+  "subject": { "reference": "Patient/pat-001" },
+  "date": "2026-11-20T11:00:00+01:00",
+  "author": [ { "reference": "Practitioner/prac-002" } ],
+  "description": "Compte rendu CDA de la radiographie de la jambe droite",
+  "content": [
+    { "attachment": { "contentType": "application/xml", "url": "Binary/cda-001", "title": "CDA compte rendu cr-001" } }
+  ],
+  "context": {
+    "encounter": [ { "reference": "Encounter/enc-001" } ],
+    "related": [ { "reference": "ServiceRequest/sr-001" }, { "reference": "DiagnosticReport/cr-001" } ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "resourceType": "ServiceRequest",
+  "id": "sr-001",
+  "identifier": [ { "system": "urn:sih-its:servicerequest", "value": "sr-001" } ],
+  "status": "active",
+  "intent": "order",
+  "category": [ { "coding": [ { "system": "http://snomed.info/sct", "code": "363679005", "display": "Imaging" } ] } ],
+  "code": { "text": "Radiographie de la jambe droite (tibia-perone), face et profil" },
+  "subject": { "reference": "Patient/pat-001" },
+  "encounter": { "reference": "Encounter/enc-001" },
+  "authoredOn": "2026-11-07",
+  "requester": { "reference": "Practitioner/prac-001" }
+}
