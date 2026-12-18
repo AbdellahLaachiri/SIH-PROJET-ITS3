@@ -8,8 +8,8 @@ services:
     environment:
       ORTHANC_PASSWORD: ${ORTHANC_PASSWORD}
     ports:
-      - "127.0.0.1:8042:8042"
-      - "127.0.0.1:4242:4242"
+      - "127.0.0.1:8043:8042"
+      - "127.0.0.1:4243:4242"
     volumes:
       - orthanc-db:/var/lib/orthanc/db
     networks:
