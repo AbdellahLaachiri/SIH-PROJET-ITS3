@@ -1,0 +1,20 @@
+# Reverse proxy HTTPS : point d'entrée unique du SIH
+localhost {
+	# Certificat local émis par l'autorité interne de Caddy (HTTPS)
+	tls internal
+
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	# Journal d'accès du proxy (visible avec : docker compose logs proxy)
+	log
+
+	# Application SIH (pages, API, Socket.IO / WebRTC)
+	reverse_proxy sih:3000
+}

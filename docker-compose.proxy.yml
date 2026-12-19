@@ -1,0 +1,47 @@
+# Surcouche : ajoute l'application SIH et le reverse proxy HTTPS (Caddy)
+# et retire les ports publiés des autres services : le proxy devient le seul point d'entrée.
+#
+# Lancer :
+#   docker compose -f docker-compose.yml -f docker-compose.proxy.yml up -d --build
+# Revenir au mode développement (ports ouverts) :
+#   docker compose -f docker-compose.yml -f docker-compose.proxy.yml down
+#   docker compose up -d
+
+services:
+  sih:
+    build: ./sih
+    container_name: sih
+    restart: unless-stopped
+    environment:
+      FHIR_URL: http://hapi-fhir:8080/fhir
+    volumes:
+      - ./sih/data:/app/data      # comptes, historique et journal d'accès (access.log)
+    networks:
+      - services
+
+  proxy:
+    image: caddy:2-alpine
+    container_name: proxy
+    restart: unless-stopped
+    depends_on:
+      - sih
+    ports:
+      - "443:443"                 # seul port publié du système
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - services
+
+  # Plus aucun accès direct depuis le PC : tout passe par le proxy
+  hapi-fhir:
+    ports: !reset []
+  orthanc:
+    ports: !reset []
+  ris:
+    ports: !reset []
+
+volumes:
+  caddy-data:
+  caddy-config:
