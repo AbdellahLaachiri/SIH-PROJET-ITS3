@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TéléMed — Dossier patient</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: 'DM Sans', Arial, sans-serif; background: #f0f4f8; margin: 0; color: #1a2e28; }
+    header { background: #fff; border-bottom: 1px solid #d0e4de; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 20px; margin: 0; }
+    header a { color: #1a6b5c; text-decoration: none; font-size: 14px; }
+    main { max-width: 860px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px; }
+    .card { background: #fff; border: 1px solid #d0e4de; border-radius: 14px; padding: 22px; }
+    h2 { margin: 0 0 10px; font-size: 18px; }
+    .search { display: flex; gap: 8px; }
+    input { padding: 10px 12px; border: 1.5px solid #d0e4de; border-radius: 8px; font: inherit; flex: 1; }
+    button { padding: 10px 14px; background: #1a6b5c; color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+    button.light { background: #fff; color: #1a2e28; border: 1.5px solid #d0e4de; font-weight: 500; font-size: 13px; padding: 8px 12px; }
+    .identity { display: flex; gap: 28px; flex-wrap: wrap; }
+    .identity div span { display: block; font-size: 12px; color: #6b8c82; }
+    .identity div b { font-size: 16px; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e8f5f1; color: #14554a; border: 1px solid #b8dcd2; }
+    .badge.wait { background: #fff6e0; color: #8a5a00; border-color: #f0d9a0; }
+    .item { padding: 10px 0; border-top: 1px solid #e3eeea; }
+    .item:first-of-type { border-top: 0; }
+    .muted { color: #6b8c82; font-size: 14px; }
+    .msg { padding: 12px 14px; border-radius: 8px; font-size: 14px; display: none; background: #fdecea; color: #a12622; border: 1px solid #f3c1bd; }
+    img.scan { max-width: 100%; max-height: 420px; border-radius: 10px; background: #000; display: block; margin-top: 10px; }
+    pre { background: #0f1b17; color: #cfeee4; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12px; max-height: 320px; display: none; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TéléMed — Dossier patient</h1>
+    <a href="#" id="back">← Retour</a>
+  </header>
+  <main>
+    <div class="card">
+      <div class="search">
+        <input id="pid" placeholder="Identifiant patient (ex : pat-001)" value="pat-001"/>
+        <button id="open">Ouvrir le dossier</button>
+      </div>
+    </div>
+    <div class="msg" id="err"></div>
+    <div id="record" style="display:none; gap:16px; grid-template-columns: 1fr;"></div>
+  </main>
+
+  <script>
+    const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+    const token = sessionStorage.getItem('token');
+    if (!user || !token) window.location.href = '/';
+    document.getElementById('back').href = user && user.role === 'doctor' ? '/doctor.html' : '/espace-pro.html';
+    const $ = id => document.getElementById(id);
+    const auth = { Authorization: 'Bearer ' + token };
+
+    function el(tag, text, cls) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    }
+    function card(title) { const c = el('div', undefined, 'card'); c.appendChild(el('h2', title)); return c; }
+    function refId(ref) { return (ref || '').split('/').pop(); }
+    function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR') : ''; }
+    function showErr(t) { const e = $('err'); e.textContent = t; e.style.display = t ? 'block' : 'none'; }
+
+    async function loadRecord() {
+      const id = $('pid').value.trim();
+      showErr(''); $('record').style.display = 'none';
+      const r = await fetch('/api/patient-record/' + encodeURIComponent(id), { headers: auth });
+      const data = await r.json();
+      if (r.status === 403) return showErr('ACCÈS REFUSÉ (403) — ' + data.error);
+      if (r.status === 401) { sessionStorage.clear(); window.location.href = '/'; return; }
+      if (!r.ok) return showErr(data.error || 'Erreur.');
+      render(data);
+    }
+
+    function render(d) {
+      const root = $('record'); root.textContent = ''; root.style.display = 'grid';
+
+      // Identité
+      const p = d.patient, name = (p.name && p.name[0]) || {};
+      const idc = card('Patient'); const row = el('div', undefined, 'identity');
+      [['Nom', ((name.given || []).join(' ') + ' ' + (name.family || '')).trim()],
+       ['Identifiant', p.id], ['Naissance', fmtDate(p.birthDate)], ['Sexe', p.gender || '']]
+        .forEach(([k, v]) => { const x = el('div'); x.appendChild(el('span', k)); x.appendChild(el('b', v)); row.appendChild(x); });
+      idc.appendChild(row); root.appendChild(idc);
+
+      // Consultations
+      const ec = card('Consultations');
+      if (!d.encounters.length) ec.appendChild(el('p', 'Aucune consultation.', 'muted'));
+      d.encounters.forEach(e => {
+        const it = el('div', undefined, 'item');
+        it.appendChild(el('b', e.id + ' — ' + ((e.reasonCode && e.reasonCode[0] && e.reasonCode[0].text) || 'Consultation')));
+        it.appendChild(el('div', 'Statut : ' + e.status, 'muted'));
+        ec.appendChild(it);
+      });
+      root.appendChild(ec);
+
+      // Prescriptions
+      const pc = card('Prescriptions d\'examens');
+      if (!d.serviceRequests.length) pc.appendChild(el('p', 'Aucune prescription.', 'muted'));
+      d.serviceRequests.forEach(s => {
+        const it = el('div', undefined, 'item');
+        it.appendChild(el('b', s.id + ' — ' + ((s.code && s.code.text) || '')));
+        const st = el('div'); st.appendChild(el('span', s.status, 'badge' + (s.status === 'completed' ? '' : ' wait')));
+        st.appendChild(el('span', '  Médecin : ' + refId(s.requester && s.requester.reference), 'muted'));
+        it.appendChild(st); pc.appendChild(it);
+      });
+      root.appendChild(pc);
+
+      // Résultats : compte rendu + image
+      const rc = card('Résultat de l\'examen');
+      if (!d.diagnosticReports.length && !d.documentReferences.length) {
+        rc.appendChild(el('span', 'En attente du résultat', 'badge wait'));
+        rc.appendChild(el('p', 'Le radiologue n\'a pas encore validé de compte rendu pour ce patient.', 'muted'));
+      }
+      d.diagnosticReports.forEach(dr => {
+        const it = el('div', undefined, 'item');
+        it.appendChild(el('b', (dr.code && dr.code.text) || dr.id));
+        it.appendChild(el('div', 'Statut : ' + dr.status + ' — ' + fmtDate(dr.issued || dr.effectiveDateTime), 'muted'));
+        if (dr.conclusion) it.appendChild(el('p', 'Conclusion : ' + dr.conclusion));
+        rc.appendChild(it);
+      });
+      d.documentReferences.forEach(doc => {
+        const it = el('div', undefined, 'item');
+        it.appendChild(el('b', doc.description || doc.id));
+        const att = doc.content && doc.content[0] && doc.content[0].attachment;
+        if (att && att.url && att.url.startsWith('Binary/')) {
+          const bid = att.url.replace('Binary/', '');
+          const pre = el('pre');
+          const b = el('button', 'Voir le compte rendu (CDA)', 'light');
+          b.onclick = async () => {
+            const r = await fetch('/api/binary/' + encodeURIComponent(bid), { headers: auth });
+            if (!r.ok) return showErr('Compte rendu indisponible (' + r.status + ').');
+            pre.textContent = await r.text(); pre.style.display = 'block';
+          };
+          it.appendChild(el('div')).appendChild(b); it.appendChild(pre);
+        }
+        rc.appendChild(it);
+      });
+      d.imagingStudies.forEach(st => {
+        const orth = (st.identifier || []).find(i => i.system === 'urn:orthanc:study');
+        const it = el('div', undefined, 'item');
+        it.appendChild(el('b', 'Image : ' + (st.description || st.id)));
+        if (orth) {
+          const img = el('img', undefined, 'scan'); img.alt = 'Image médicale ' + st.id;
+          it.appendChild(el('div', 'Étude Orthanc ' + orth.value, 'muted'));
+          it.appendChild(img);
+          fetch('/api/orthanc/study/' + encodeURIComponent(orth.value) + '/preview', { headers: auth })
+            .then(r => r.ok ? r.blob() : Promise.reject(r.status))
+            .then(b => { img.src = URL.createObjectURL(b); })
+            .catch(() => { img.remove(); it.appendChild(el('p', 'Image indisponible dans Orthanc.', 'muted')); });
+        }
+        rc.appendChild(it);
+      });
+      root.appendChild(rc);
+    }
+
+    $('open').addEventListener('click', loadRecord);
+    $('pid').addEventListener('keydown', e => { if (e.key === 'Enter') loadRecord(); });
+    loadRecord();
+  </script>
+</body>
+</html>

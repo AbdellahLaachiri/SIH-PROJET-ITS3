@@ -221,6 +221,76 @@ app.get('/api/prescriptions', requireRole('doctor', 'radiologue', 'secretariat',
 });
 
 // ─────────────────────────────────────────
+// Dossier patient : lecture du dossier FHIR + image Orthanc
+// (le navigateur ne parle jamais directement à FHIR ni à Orthanc)
+// ─────────────────────────────────────────
+const ORTHANC_URL = (process.env.ORTHANC_URL || 'http://localhost:8043').replace(/\/$/, '');
+const ORTHANC_USER = process.env.ORTHANC_USER || 'orthanc';
+const ORTHANC_PASSWORD = process.env.ORTHANC_PASSWORD || '';
+const orthancAuth = 'Basic ' + Buffer.from(ORTHANC_USER + ':' + ORTHANC_PASSWORD).toString('base64');
+const DOSSIER_ROLES = ['doctor', 'radiologue', 'secretariat', 'admin'];
+
+async function fhirGet(p) {
+  const r = await fetch(FHIR_URL + p, { headers: { Accept: 'application/fhir+json' } });
+  return r.ok ? r.json() : null;
+}
+const bundleResources = b => ((b && b.entry) || []).map(e => e.resource);
+
+// Dossier complet d'un patient : GET /fhir/<Ressource>?patient=pat-XXX pour chaque type
+app.get('/api/patient-record/:id', requireRole(...DOSSIER_ROLES), async (req, res) => {
+  const id = req.params.id;
+  if (!/^pat-\d+$/.test(id)) return res.status(400).json({ error: 'Identifiant attendu : pat-XXX.' });
+  try {
+    const q = type => fhirGet(`/${type}?patient=${id}&_count=50`);
+    const [patient, encounters, requests, documents, reports, studies] = await Promise.all([
+      fhirGet(`/Patient/${id}`), q('Encounter'), q('ServiceRequest'),
+      q('DocumentReference'), q('DiagnosticReport'), q('ImagingStudy')
+    ]);
+    if (!patient) return res.status(404).json({ error: 'Patient introuvable : ' + id });
+    res.json({
+      patient,
+      encounters: bundleResources(encounters),
+      serviceRequests: bundleResources(requests),
+      documentReferences: bundleResources(documents),
+      diagnosticReports: bundleResources(reports),
+      imagingStudies: bundleResources(studies)
+    });
+  } catch (e) {
+    res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
+  }
+});
+
+// Compte rendu CDA (Binary FHIR) cité par DocumentReference.content.attachment.url
+app.get('/api/binary/:id', requireRole(...DOSSIER_ROLES), async (req, res) => {
+  if (!/^[A-Za-z0-9.-]+$/.test(req.params.id)) return res.status(400).json({ error: 'Identifiant invalide.' });
+  try {
+    const r = await fetch(`${FHIR_URL}/Binary/${req.params.id}`);
+    if (!r.ok) return res.status(r.status).json({ error: 'Document introuvable.' });
+    res.set('Content-Type', r.headers.get('content-type') || 'application/octet-stream');
+    res.send(Buffer.from(await r.arrayBuffer()));
+  } catch (e) {
+    res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
+  }
+});
+
+// Aperçu de l'image d'une étude Orthanc (première instance)
+app.get('/api/orthanc/study/:studyId/preview', requireRole(...DOSSIER_ROLES), async (req, res) => {
+  if (!/^[0-9a-f-]+$/i.test(req.params.studyId)) return res.status(400).json({ error: 'Identifiant d\'étude invalide.' });
+  try {
+    const list = await fetch(`${ORTHANC_URL}/studies/${req.params.studyId}/instances`, { headers: { Authorization: orthancAuth } });
+    if (!list.ok) return res.status(list.status === 404 ? 404 : 502).json({ error: 'Étude introuvable dans Orthanc.' });
+    const instances = await list.json();
+    if (!instances.length) return res.status(404).json({ error: 'Aucune image dans cette étude.' });
+    const img = await fetch(`${ORTHANC_URL}/instances/${instances[0].ID}/preview`, { headers: { Authorization: orthancAuth } });
+    if (!img.ok) return res.status(502).json({ error: 'Aperçu indisponible.' });
+    res.set('Content-Type', img.headers.get('content-type') || 'image/png');
+    res.send(Buffer.from(await img.arrayBuffer()));
+  } catch (e) {
+    res.status(503).json({ error: 'Orthanc injoignable : ' + e.message });
+  }
+});
+
+// ─────────────────────────────────────────
 // Route API — Journal d'accès (administrateur uniquement)
 // ─────────────────────────────────────────
 app.get('/api/admin/logs', requireRole('admin'), (req, res) => {

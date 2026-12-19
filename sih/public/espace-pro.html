@@ -72,10 +72,11 @@
     document.getElementById('role').textContent = info.label;
     document.getElementById('roleHelp').textContent = info.help;
     const links = document.getElementById('links');
+    const dossier = document.createElement('a');
+    dossier.className = 'btn'; dossier.href = '/dossier.html'; dossier.textContent = 'Dossier patient';
+    links.appendChild(dossier);
     if (user.role === 'admin') {
       const b = document.createElement('button'); b.textContent = 'Afficher le journal d\'accès'; b.onclick = loadLogs; links.appendChild(b);
-    } else {
-      links.textContent = 'Aucune action disponible pour le moment.';
     }
 
     function logout() { sessionStorage.clear(); window.location.href = '/'; }

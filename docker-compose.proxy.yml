@@ -14,6 +14,9 @@ services:
     restart: unless-stopped
     environment:
       FHIR_URL: http://hapi-fhir:8080/fhir
+      ORTHANC_URL: http://orthanc:8042
+      ORTHANC_USER: orthanc
+      ORTHANC_PASSWORD: ${ORTHANC_PASSWORD}
     volumes:
       - ./sih/data:/app/data      # comptes, historique et journal d'accès (access.log)
     networks:

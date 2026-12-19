@@ -16,7 +16,7 @@ puis ouvrir http://localhost:3000
 ## À faire pour le SIH
 - [x] Patient/Encounter dans FHIR (pat-001, enc-001)
 - [x] Formulaire de prescription (/prescription.html) -> ServiceRequest (sr-001)
-- [ ] Résultat dans le dossier patient (DocumentReference + Orthanc)
+- [x] Résultat dans le dossier patient (/dossier.html : DocumentReference, DiagnosticReport, image Orthanc)
 - [x] 4 rôles : secrétariat, médecin, radiologue, administrateur (jeton + 401/403 + journal `data/access.log`)
 - [ ] Reverse proxy HTTPS + refus d'accès + journaux
 
