@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TéléMed — Prescription d'examen</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: 'DM Sans', Arial, sans-serif; background: #f0f4f8; margin: 0; color: #1a2e28; }
+    header { background: #fff; border-bottom: 1px solid #d0e4de; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 20px; margin: 0; }
+    header a { color: #1a6b5c; text-decoration: none; font-size: 14px; }
+    main { max-width: 620px; margin: 32px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #d0e4de; border-radius: 14px; padding: 28px; }
+    h2 { margin: 0 0 4px; font-size: 22px; }
+    .sub { color: #6b8c82; font-size: 14px; margin: 0 0 22px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+    input, select, textarea { width: 100%; padding: 11px 12px; border: 1.5px solid #d0e4de; border-radius: 8px; font: inherit; }
+    input:focus, select:focus { outline: none; border-color: #1a6b5c; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { margin-top: 22px; width: 100%; padding: 13px; background: #1a6b5c; color: #fff; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: #14554a; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #msg { margin-top: 18px; padding: 12px 14px; border-radius: 8px; font-size: 14px; display: none; }
+    #msg.ok { display: block; background: #e8f5f1; color: #14554a; border: 1px solid #b8dcd2; }
+    #msg.err { display: block; background: #fdecea; color: #a12622; border: 1px solid #f3c1bd; }
+    pre { background: #0f1b17; color: #cfeee4; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12.5px; display: none; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TéléMed — Espace Médecin</h1>
+    <a href="/doctor.html">← Retour</a>
+  </header>
+  <main>
+    <div class="card">
+      <h2>Prescrire un examen</h2>
+      <p class="sub">La prescription est enregistrée dans le SIH (FHIR) sous forme de ServiceRequest.</p>
+
+      <label for="examen">Examen demandé</label>
+      <input id="examen" placeholder="Ex : Radiographie de la jambe droite" required/>
+
+      <div class="row">
+        <div>
+          <label for="patientId">Patient</label>
+          <input id="patientId" value="pat-001"/>
+        </div>
+        <div>
+          <label for="encounterId">Consultation</label>
+          <input id="encounterId" value="enc-001"/>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="practitionerId">Médecin prescripteur</label>
+          <input id="practitionerId" value="prac-001"/>
+        </div>
+        <div>
+          <label for="priority">Priorité</label>
+          <select id="priority">
+            <option value="routine">Normale</option>
+            <option value="urgent">Urgente</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="send">Enregistrer la prescription</button>
+      <div id="msg"></div>
+      <pre id="json"></pre>
+    </div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    $('send').addEventListener('click', async () => {
+      const msg = $('msg'), out = $('json'), btn = $('send');
+      msg.className = ''; out.style.display = 'none';
+      const examen = $('examen').value.trim();
+      if (!examen) { msg.className = 'err'; msg.textContent = "Indique l'examen demandé."; return; }
+      btn.disabled = true; btn.textContent = 'Envoi en cours…';
+      try {
+        const r = await fetch('/api/prescription', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            examen,
+            patientId: $('patientId').value.trim(),
+            encounterId: $('encounterId').value.trim(),
+            practitionerId: $('practitionerId').value.trim(),
+            priority: $('priority').value
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || 'Erreur inconnue');
+        msg.className = 'ok';
+        msg.textContent = 'Prescription ' + data.serviceRequest.id + ' enregistrée dans le SIH.';
+        out.textContent = JSON.stringify(data.serviceRequest, null, 2);
+        out.style.display = 'block';
+      } catch (e) {
+        msg.className = 'err'; msg.textContent = 'Échec : ' + e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Enregistrer la prescription';
+      }
+    });
+  </script>
+</body>
+</html>

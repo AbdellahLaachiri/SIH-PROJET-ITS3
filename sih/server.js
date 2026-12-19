@@ -103,6 +103,67 @@ app.get('/api/history', (req, res) => {
 });
 
 // ─────────────────────────────────────────
+// Route API — Prescription (FHIR ServiceRequest)
+// ─────────────────────────────────────────
+const FHIR_URL = process.env.FHIR_URL || 'http://localhost:8080/fhir';
+
+// Construit la ServiceRequest. L'id reprend le suffixe de la consultation :
+// enc-001 -> sr-001 (même suffixe que pat-001 / enc-001).
+function buildServiceRequest({ examen, patientId, encounterId, practitionerId, priority }) {
+  const suffix = encounterId.replace(/^enc-/, '');
+  const id = `sr-${suffix}`;
+  return {
+    resourceType: 'ServiceRequest',
+    id,
+    identifier: [{ system: 'urn:sih-its:servicerequest', value: id }],
+    status: 'active',
+    intent: 'order',
+    priority: priority || 'routine',
+    code: { text: examen },
+    subject: { reference: `Patient/${patientId}` },
+    encounter: { reference: `Encounter/${encounterId}` },
+    requester: { reference: `Practitioner/${practitionerId}` },
+    authoredOn: new Date().toISOString()
+  };
+}
+
+app.post('/api/prescription', async (req, res) => {
+  const { examen, patientId, encounterId, practitionerId, priority } = req.body;
+  if (!examen || !patientId || !encounterId || !practitionerId) {
+    return res.status(400).json({ error: 'Champs obligatoires : examen, patientId, encounterId, practitionerId.' });
+  }
+  if (!/^pat-\d+$/.test(patientId) || !/^enc-\d+$/.test(encounterId) || !/^prac-\d+$/.test(practitionerId)) {
+    return res.status(400).json({ error: 'Identifiants attendus : pat-XXX, enc-XXX, prac-XXX.' });
+  }
+  const sr = buildServiceRequest({ examen, patientId, encounterId, practitionerId, priority });
+  try {
+    const r = await fetch(`${FHIR_URL}/ServiceRequest/${sr.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/fhir+json' },
+      body: JSON.stringify(sr)
+    });
+    const body = await r.json();
+    if (!r.ok) return res.status(502).json({ error: 'Le serveur FHIR a refusé la prescription.', detail: body });
+    console.log(`[FHIR] ServiceRequest ${sr.id} enregistrée`);
+    res.status(201).json({ message: 'Prescription enregistrée.', serviceRequest: body });
+  } catch (e) {
+    res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
+  }
+});
+
+// Lecture des prescriptions d'un patient (pour l'affichage dans le dossier)
+app.get('/api/prescriptions', async (req, res) => {
+  const patient = req.query.patient;
+  if (!patient) return res.status(400).json({ error: 'Paramètre patient requis.' });
+  try {
+    const r = await fetch(`${FHIR_URL}/ServiceRequest?patient=${encodeURIComponent(patient)}`);
+    res.status(r.status).json(await r.json());
+  } catch (e) {
+    res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
+  }
+});
+
+// ─────────────────────────────────────────
 // Route API — FHIR Observation
 // ─────────────────────────────────────────
 app.post('/api/fhir/observation', (req, res) => {

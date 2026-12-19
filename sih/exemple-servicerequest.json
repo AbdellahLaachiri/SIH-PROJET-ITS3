@@ -1,0 +1,13 @@
+{
+  "resourceType": "ServiceRequest",
+  "id": "sr-001",
+  "identifier": [{ "system": "urn:sih-its:servicerequest", "value": "sr-001" }],
+  "status": "active",
+  "intent": "order",
+  "priority": "routine",
+  "code": { "text": "Radiographie de la jambe droite" },
+  "subject": { "reference": "Patient/pat-001" },
+  "encounter": { "reference": "Encounter/enc-001" },
+  "requester": { "reference": "Practitioner/prac-001" },
+  "authoredOn": "2026-12-19T19:25:49.870Z"
+}
