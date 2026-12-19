@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TéléMed — Espace Patient</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f0f4f8; --card: #ffffff; --primary: #1a6b5c;
+      --primary-h: #14554a; --accent: #e8f5f1; --text: #1a2e28;
+      --muted: #6b8c82; --border: #d0e4de; --radius: 14px;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; }
+
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 64px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 36px; height: 36px; background: var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .logo-icon svg { stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .logo-name { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .user-chip { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--accent); border-radius: 20px; }
+    .user-chip svg { width: 14px; height: 14px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .user-chip span { font-size: 13px; font-weight: 500; color: var(--primary); }
+    .badge { display: inline-block; padding: 3px 10px; background: var(--accent); color: var(--primary); border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); }
+    .btn-logout { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: transparent; border: 1.5px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--muted); cursor: pointer; transition: all 0.2s; }
+    .btn-logout svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btn-logout:hover { border-color: var(--primary); color: var(--primary); }
+
+    main { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+
+    /* Onglets navigation */
+    .nav-tabs { display: flex; gap: 8px; margin-bottom: 32px; background: var(--card); padding: 6px; border-radius: 12px; border: 1px solid var(--border); width: fit-content; }
+    .nav-tab { padding: 10px 20px; border: none; background: transparent; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; }
+    .nav-tab svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-tab.active { background: var(--primary); color: white; }
+    .nav-tab:hover:not(.active) { background: var(--accent); color: var(--primary); }
+
+    /* Sections */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h2 { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--text); margin-bottom: 6px; }
+    .page-header p { color: var(--muted); font-size: 15px; }
+
+    /* Annuaire */
+    .doctors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .doctor-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 24px; transition: all 0.2s; display: flex; flex-direction: column; gap: 16px; }
+    .doctor-card:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(26,107,92,0.1); transform: translateY(-2px); }
+    .doctor-header { display: flex; align-items: center; gap: 14px; }
+    .doctor-avatar { width: 48px; height: 48px; background: var(--accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .doctor-avatar svg { width: 24px; height: 24px; stroke: var(--primary); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .doctor-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .doctor-specialty { font-size: 13px; color: var(--muted); }
+    .doctor-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #2ecc71; }
+    .dot-green { width: 7px; height: 7px; background: #2ecc71; border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .btn-consult { width: 100%; padding: 11px; background: var(--primary); color: white; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-consult svg { width: 16px; height: 16px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btn-consult:hover { background: var(--primary-h); }
+
+    /* Historique */
+    .history-list { display: flex; flex-direction: column; gap: 12px; }
+    .history-card { background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; align-items: center; gap: 16px; }
+    .history-icon { width: 44px; height: 44px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .history-icon svg { width: 20px; height: 20px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .history-info { flex: 1; }
+    .history-date { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .history-detail { font-size: 13px; color: var(--muted); }
+    .history-badge { padding: 4px 12px; background: var(--accent); color: var(--primary); border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state svg { width: 48px; height: 48px; stroke: var(--border); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; }
+
+    /* Questionnaire */
+    .questionnaire { background: var(--card); border-radius: var(--radius); padding: 32px; border: 1px solid var(--border); max-width: 640px; }
+    .q-group { margin-bottom: 24px; }
+    .q-label { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; display: block; }
+    .q-sublabel { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: block; }
+    .q-input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); background: var(--bg); outline: none; transition: border-color 0.2s; }
+    .q-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,107,92,0.1); }
+    textarea.q-input { resize: vertical; min-height: 90px; }
+    .q-radio-group { display: flex; flex-wrap: wrap; gap: 10px; }
+    .q-radio { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text); transition: all 0.2s; }
+    .q-radio:hover { border-color: var(--primary); }
+    .q-radio input { display: none; }
+    .q-radio.selected { background: var(--accent); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+    .q-slider { width: 100%; accent-color: var(--primary); }
+    .q-slider-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .btn-submit { padding: 12px 28px; background: var(--primary); color: white; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.2s; }
+    .btn-submit:hover { background: var(--primary-h); }
+    .success-msg { display: none; padding: 16px; background: var(--accent); border-radius: 10px; color: var(--primary); font-size: 14px; font-weight: 500; margin-top: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <span class="logo-name">TéléMed</span>
+  </div>
+  <div class="header-right">
+    <div class="user-chip">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="user-name"></span>
+    </div>
+    <span class="badge">Patient</span>
+    <button class="btn-logout" onclick="logout()">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Déconnexion
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- Onglets -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('doctors')">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Médecins
+    </button>
+    <button class="nav-tab" onclick="showSection('history')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Historique
+    </button>
+    <button class="nav-tab" onclick="showSection('questionnaire')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Questionnaire
+    </button>
+  </div>
+
+  <!-- Section Médecins -->
+  <div class="section active" id="section-doctors">
+    <div class="page-header">
+      <h2>Choisissez votre médecin</h2>
+      <p>Sélectionnez un médecin disponible pour démarrer une téléconsultation</p>
+    </div>
+    <div class="doctors-grid" id="doctors-grid">
+      <div class="empty-state"><p>Chargement...</p></div>
+    </div>
+  </div>
+
+  <!-- Section Historique -->
+  <div class="section" id="section-history">
+    <div class="page-header">
+      <h2>Historique des consultations</h2>
+      <p>Vos consultations passées</p>
+    </div>
+    <div class="history-list" id="history-list">
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <p>Aucune consultation pour le moment.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section Questionnaire -->
+  <div class="section" id="section-questionnaire">
+    <div class="page-header">
+      <h2>Questionnaire médical</h2>
+      <p>Remplissez ce formulaire avant votre consultation</p>
+    </div>
+    <div class="questionnaire">
+
+      <div class="q-group">
+        <label class="q-label">Quel est votre motif de consultation ?</label>
+        <textarea class="q-input" id="q-motif" placeholder="Décrivez vos symptômes..."></textarea>
+      </div>
+
+      <div class="q-group">
+        <label class="q-label">Depuis combien de temps avez-vous ces symptômes ?</label>
+        <div class="q-radio-group" id="q-duree">
+          <label class="q-radio" onclick="selectRadio(this, 'q-duree')"><input type="radio" name="duree" value="moins24h"/> Moins de 24h</label>
+          <label class="q-radio" onclick="selectRadio(this, 'q-duree')"><input type="radio" name="duree" value="2-3j"/> 2 à 3 jours</label>
+          <label class="q-radio" onclick="selectRadio(this, 'q-duree')"><input type="radio" name="duree" value="1sem"/> 1 semaine</label>
+          <label class="q-radio" onclick="selectRadio(this, 'q-duree')"><input type="radio" name="duree" value="plus"/> Plus d'une semaine</label>
+        </div>
+      </div>
+
+      <div class="q-group">
+        <label class="q-label">Évaluez votre douleur de 0 à 10</label>
+        <span class="q-sublabel">0 = aucune douleur, 10 = douleur insupportable</span>
+        <input type="range" class="q-slider" id="q-douleur" min="0" max="10" value="0" oninput="document.getElementById('q-douleur-val').textContent = this.value"/>
+        <div class="q-slider-labels">
+          <span>0</span>
+          <span id="q-douleur-val" style="font-weight:600;color:var(--primary);">0</span>
+          <span>10</span>
+        </div>
+      </div>
+
+      <div class="q-group">
+        <label class="q-label">Avez-vous de la fièvre ?</label>
+        <div class="q-radio-group" id="q-fievre">
+          <label class="q-radio" onclick="selectRadio(this, 'q-fievre')"><input type="radio" name="fievre" value="oui"/> Oui</label>
+          <label class="q-radio" onclick="selectRadio(this, 'q-fievre')"><input type="radio" name="fievre" value="non"/> Non</label>
+          <label class="q-radio" onclick="selectRadio(this, 'q-fievre')"><input type="radio" name="fievre" value="nsp"/> Je ne sais pas</label>
+        </div>
+      </div>
+
+      <div class="q-group">
+        <label class="q-label">Avez-vous des allergies connues ?</label>
+        <input type="text" class="q-input" id="q-allergies" placeholder="Ex: pénicilline, aspirine, aucune..."/>
+      </div>
+
+      <div class="q-group">
+        <label class="q-label">Prenez-vous des médicaments actuellement ?</label>
+        <textarea class="q-input" id="q-medicaments" placeholder="Listez vos médicaments en cours..." style="min-height:70px;"></textarea>
+      </div>
+
+      <button class="btn-submit" onclick="submitQuestionnaire()">Envoyer le questionnaire</button>
+      <div class="success-msg" id="q-success">
+        ✅ Questionnaire envoyé ! Votre médecin pourra le consulter avant la consultation.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+  if (!user || user.role !== 'patient') window.location.href = '/';
+  document.getElementById('user-name').textContent = user.name;
+
+  // ── Navigation ──
+  function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (name === 'history') loadHistory();
+  }
+
+  // ── Annuaire médecins ──
+  async function loadDoctors() {
+    const res = await fetch('/api/doctors');
+    const doctors = await res.json();
+    const grid = document.getElementById('doctors-grid');
+    if (doctors.length === 0) {
+      grid.innerHTML = '<div class="empty-state"><p>Aucun médecin disponible.</p></div>';
+      return;
+    }
+    grid.innerHTML = doctors.map(d => `
+      <div class="doctor-card">
+        <div class="doctor-header">
+          <div class="doctor-avatar">
+            <svg viewBox="0 0 24 24"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+          </div>
+          <div>
+            <div class="doctor-name">${d.name}</div>
+            <div class="doctor-specialty">${d.specialty || 'Médecine générale'}</div>
+          </div>
+        </div>
+        <div class="doctor-status"><div class="dot-green"></div> Disponible</div>
+        <button class="btn-consult" onclick="startConsult('${d.id}', '${d.name}')">
+          <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.09 6.09l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          Démarrer la consultation
+        </button>
+      </div>
+    `).join('');
+  }
+
+  function startConsult(doctorId, doctorName) {
+    const roomId = 'room_' + doctorId + '_' + Date.now();
+    sessionStorage.setItem('roomId', roomId);
+    sessionStorage.setItem('doctorId', doctorId);
+    sessionStorage.setItem('doctorName', doctorName);
+    const socket = io();
+    socket.on('connect', () => {
+      socket.emit('call-doctor', { doctorId, roomId, patientName: user.name });
+      setTimeout(() => window.location.href = '/consultation.html', 500);
+    });
+  }
+
+  // ── Historique ──
+  async function loadHistory() {
+    const res = await fetch('/api/history');
+    const history = await res.json();
+    const list = document.getElementById('history-list');
+
+    if (history.length === 0) {
+      list.innerHTML = `<div class="empty-state">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <p>Aucune consultation pour le moment.</p>
+      </div>`;
+      return;
+    }
+
+    list.innerHTML = history.slice().reverse().map(h => {
+      const date = new Date(h.date);
+      const dateStr = date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+      const timeStr = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="history-card">
+          <div class="history-icon">
+            <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <div class="history-info">
+            <div class="history-date">${dateStr} à ${timeStr}</div>
+            <div class="history-detail">Téléconsultation — ID: ${h.roomId.substring(0, 20)}...</div>
+          </div>
+          <span class="history-badge">Terminée</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ── Questionnaire ──
+  function selectRadio(label, groupId) {
+    document.querySelectorAll(`#${groupId} .q-radio`).forEach(l => l.classList.remove('selected'));
+    label.classList.add('selected');
+  }
+
+  function submitQuestionnaire() {
+    const motif = document.getElementById('q-motif').value.trim();
+    if (!motif) { alert('Veuillez décrire votre motif de consultation.'); return; }
+    const questionnaire = {
+      patientId: user.id,
+      patientName: user.name,
+      date: new Date().toISOString(),
+      motif,
+      duree: document.querySelector('input[name="duree"]:checked')?.value || 'Non renseigné',
+      douleur: document.getElementById('q-douleur').value,
+      fievre: document.querySelector('input[name="fievre"]:checked')?.value || 'Non renseigné',
+      allergies: document.getElementById('q-allergies').value || 'Aucune',
+      medicaments: document.getElementById('q-medicaments').value || 'Aucun'
+    };
+    // Sauvegarder localement
+    const saved = JSON.parse(localStorage.getItem('questionnaires') || '[]');
+    saved.push(questionnaire);
+    localStorage.setItem('questionnaires', JSON.stringify(saved));
+    document.getElementById('q-success').style.display = 'block';
+    setTimeout(() => document.getElementById('q-success').style.display = 'none', 4000);
+  }
+
+  function logout() { sessionStorage.clear(); window.location.href = '/'; }
+
+  loadDoctors();
+</script>
+</body>
+</html>

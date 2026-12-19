@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TéléMed — Consultation</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1923; --card: #1a2535; --primary: #1a6b5c;
+      --accent: #e8f5f1; --text: #e8edf2; --muted: #7a9bb5;
+      --border: #2a3a4a; --radius: 14px; --danger: #e74c3c;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 56px; flex-shrink: 0; }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--text); display: flex; align-items: center; gap: 10px; }
+    .logo-icon { width: 32px; height: 32px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .status-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #e74c3c; flex-shrink: 0; }
+    .dot.connected { background: #2ecc71; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .main { display: grid; grid-template-columns: 1fr 300px; gap: 16px; padding: 16px; flex: 1; }
+    .video-section { display: flex; flex-direction: column; gap: 12px; }
+    .videos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .video-box { background: var(--card); border-radius: var(--radius); overflow: hidden; position: relative; aspect-ratio: 16/9; border: 1px solid var(--border); }
+    .video-box video { width: 100%; height: 100%; object-fit: cover; }
+    .video-label { position: absolute; bottom: 10px; left: 12px; background: rgba(0,0,0,0.6); color: white; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 6px; }
+    .video-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; color: var(--muted); font-size: 13px; }
+    .video-placeholder svg { opacity: 0.4; }
+    .controls { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); }
+    .ctrl-btn { width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .ctrl-btn svg { width: 20px; height: 20px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ctrl-btn.green { background: var(--primary); }
+    .ctrl-btn.green:hover { background: #14554a; }
+    .ctrl-btn.red { background: var(--danger); }
+    .ctrl-btn.red:hover { background: #c0392b; }
+    .ctrl-btn.gray { background: #2a3a4a; }
+    .ctrl-btn.gray:hover { background: #3a4a5a; }
+    .ctrl-btn.orange { background: #e67e22; }
+    .side-panel { display: flex; flex-direction: column; gap: 12px; }
+    .sensor-card, .fhir-card { background: var(--card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); }
+    .card-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .card-title svg { width: 14px; height: 14px; stroke: var(--muted); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .metric { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .metric:last-of-type { border-bottom: none; }
+    .metric-left { display: flex; align-items: center; gap: 10px; }
+    .metric-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .metric-icon svg { width: 16px; height: 16px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .metric-name { font-size: 12px; color: var(--muted); }
+    .metric-right { text-align: right; }
+    .metric-value { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1; }
+    .metric-unit { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sensor-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .fhir-card { flex: 1; display: flex; flex-direction: column; }
+    .btn-fhir { padding: 10px; background: var(--primary); color: white; border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; margin-bottom: 12px; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-fhir svg { width: 15px; height: 15px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btn-fhir:hover { background: #14554a; }
+    .fhir-output { background: #0a1520; border-radius: 8px; padding: 12px; font-family: 'Courier New', monospace; font-size: 11px; color: #7ec8a0; overflow-y: auto; flex: 1; max-height: 180px; white-space: pre-wrap; display: none; line-height: 1.5; }
+
+    /* Chat flottant */
+    .chat-toggle { position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; background: var(--primary); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(26,107,92,0.5); z-index: 100; }
+    .chat-toggle svg { width: 22px; height: 22px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .chat-badge { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; background: #e74c3c; border-radius: 50%; font-size: 11px; color: white; display: none; align-items: center; justify-content: center; font-weight: 700; }
+    .chat-panel { display: none; flex-direction: column; position: fixed; bottom: 90px; right: 24px; width: 320px; height: 420px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.4); z-index: 99; overflow: hidden; }
+    .chat-header { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .chat-header svg { width: 14px; height: 14px; stroke: var(--primary); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-msg { padding: 8px 12px; border-radius: 10px; font-size: 13px; max-width: 85%; word-break: break-word; line-height: 1.4; }
+    .chat-msg.me { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 3px; }
+    .chat-msg.other { background: #2a3a4a; color: var(--text); align-self: flex-start; border-bottom-left-radius: 3px; }
+    .chat-msg .sender { font-size: 10px; opacity: 0.75; margin-bottom: 3px; font-weight: 600; }
+    .chat-input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
+    .chat-input-row input { flex: 1; background: #0f1923; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; }
+    .chat-input-row input:focus { border-color: var(--primary); }
+    .chat-input-row button { width: 36px; height: 36px; background: var(--primary); border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s; }
+    .chat-input-row button:hover { background: #14554a; }
+    .chat-input-row button svg { width: 14px; height: 14px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+    TéléMed — Consultation
+  </div>
+  <div class="status-bar">
+    <div class="dot" id="conn-dot"></div>
+    <span id="conn-label">Déconnecté</span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="video-section">
+    <div class="videos">
+      <div class="video-box">
+        <video id="local-video" autoplay muted playsinline></video>
+        <div class="video-label">Vous</div>
+      </div>
+      <div class="video-box">
+        <video id="remote-video" autoplay playsinline></video>
+        <div class="video-label">Interlocuteur</div>
+        <div class="video-placeholder" id="remote-placeholder">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span>En attente de connexion...</span>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn gray" onclick="toggleMic()" id="btn-mic" title="Micro">
+        <svg id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
+      </button>
+      <button class="ctrl-btn gray" onclick="toggleCam()" id="btn-cam" title="Caméra">
+        <svg id="icon-cam" viewBox="0 0 24 24"><path d="M23 7 16 12 23 17V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+      </button>
+      <button class="ctrl-btn red" onclick="endCall()" title="Raccrocher">
+        <svg viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.42 19.42 0 0 1 4.43 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.34 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.3 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="side-panel">
+    <div class="sensor-card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+        Pseudo-capteur
+      </div>
+      <div class="metric">
+        <div class="metric-left">
+          <div class="metric-icon" style="background:#2d1a1a;">
+            <svg viewBox="0 0 24 24" stroke="#e74c3c"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <span class="metric-name">Fréquence cardiaque</span>
+        </div>
+        <div class="metric-right">
+          <div class="metric-value" id="val-hr">--</div>
+          <div class="metric-unit">bpm</div>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-left">
+          <div class="metric-icon" style="background:#2d1f0f;">
+            <svg viewBox="0 0 24 24" stroke="#e67e22"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+          </div>
+          <span class="metric-name">Température</span>
+        </div>
+        <div class="metric-right">
+          <div class="metric-value" id="val-temp">--</div>
+          <div class="metric-unit">°C</div>
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-left">
+          <div class="metric-icon" style="background:#0f1d2d;">
+            <svg viewBox="0 0 24 24" stroke="#3498db"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+          </div>
+          <span class="metric-name">SpO2</span>
+        </div>
+        <div class="metric-right">
+          <div class="metric-value" id="val-spo2">--</div>
+          <div class="metric-unit">%</div>
+        </div>
+      </div>
+      <div class="sensor-status">
+        <div class="dot" id="sensor-dot"></div>
+        <span id="sensor-label">Capteur inactif</span>
+      </div>
+    </div>
+
+    <div class="fhir-card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Ressource FHIR
+      </div>
+      <button class="btn-fhir" onclick="generateFHIR()">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        Générer Observation FHIR
+      </button>
+      <div class="fhir-output" id="fhir-output"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Chat flottant -->
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-header">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Messagerie
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Votre message..." onkeydown="if(event.key==='Enter') sendMessage()"/>
+    <button onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<button class="chat-toggle" onclick="toggleChat()" style="position:relative;">
+  <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  <div class="chat-badge" id="chat-badge">0</div>
+</button>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const user   = JSON.parse(sessionStorage.getItem('user') || 'null');
+const roomId = sessionStorage.getItem('roomId');
+if (!user || !roomId) window.location.href = '/';
+
+let localStream    = null;
+let peerConnection = null;
+let micOn = true, camOn = true;
+let lastSensorData = null;
+let pendingOffer   = null;
+let chatOpen       = false;
+let unreadCount    = 0;
+
+// ── Config ICE avec TURN forcé ──
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    }
+  ]
+};
+const socket = io();
+
+socket.on('connect', () => {
+  socket.emit('join-room', { roomId, userId: user.id, role: user.role });
+});
+
+socket.on('user-joined', async ({ role }) => {
+  setStatus('Pair connecté — établissement WebRTC...', false);
+  if (user.role === 'patient') await createOffer();
+});
+
+socket.on('offer', async ({ sdp }) => {
+  if (localStream && peerConnection) {
+    await answerOffer(sdp);
+  } else {
+    pendingOffer = sdp;
+  }
+});
+
+socket.on('answer', async ({ sdp }) => {
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(sdp));
+});
+
+socket.on('ice-candidate', ({ candidate }) => {
+  if (candidate && peerConnection) {
+    peerConnection.addIceCandidate(new RTCIceCandidate(candidate)).catch(console.error);
+  }
+});
+
+socket.on('sensor-data', (data) => {
+  lastSensorData = data;
+  document.getElementById('val-hr').textContent   = data.heartRate;
+  document.getElementById('val-temp').textContent = data.temperature;
+  document.getElementById('val-spo2').textContent = data.spo2;
+  document.getElementById('sensor-dot').classList.add('connected');
+  document.getElementById('sensor-label').textContent = 'Capteur actif';
+});
+
+socket.on('user-left', () => {
+  setStatus('Déconnecté', false);
+  document.getElementById('remote-placeholder').style.display = 'flex';
+});
+
+socket.on('chat-message', ({ name, text, role }) => {
+  const isMe = role === user.role;
+  if (!isMe && !chatOpen) {
+    unreadCount++;
+    const badge = document.getElementById('chat-badge');
+    badge.style.display = 'flex';
+    badge.textContent = unreadCount;
+  }
+  appendMessage(name, text, isMe ? 'me' : 'other');
+});
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  socket.emit('chat-message', { roomId, name: user.name, text, role: user.role });
+  input.value = '';
+}
+
+function appendMessage(name, text, type) {
+  const messages = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + type;
+  div.innerHTML = `<div class="sender">${name}</div>${text}`;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chat-panel').style.display = chatOpen ? 'flex' : 'none';
+  if (chatOpen) {
+    unreadCount = 0;
+    document.getElementById('chat-badge').style.display = 'none';
+    document.getElementById('chat-input').focus();
+  }
+}
+
+async function init() {
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    document.getElementById('local-video').srcObject = localStream;
+    setupPeerConnection();
+    socket.emit('start-sensor', { roomId });
+    setStatus('En attente du pair...', false);
+    if (pendingOffer) {
+      await answerOffer(pendingOffer);
+      pendingOffer = null;
+    }
+  } catch (err) {
+    alert('Impossible d\'accéder à la caméra/micro. Vérifiez les permissions.');
+  }
+}
+
+function setupPeerConnection() {
+  peerConnection = new RTCPeerConnection(ICE_CONFIG);
+  localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+  peerConnection.ontrack = (event) => {
+    console.log('[WebRTC] Flux distant reçu');
+    document.getElementById('remote-video').srcObject = event.streams[0];
+    document.getElementById('remote-placeholder').style.display = 'none';
+    setStatus('Consultation en cours', true);
+  };
+  peerConnection.onicecandidate = (event) => {
+    if (event.candidate) socket.emit('ice-candidate', { roomId, candidate: event.candidate });
+  };
+  peerConnection.onconnectionstatechange = () => {
+    console.log('[WebRTC] État:', peerConnection.connectionState);
+    if (peerConnection.connectionState === 'connected') setStatus('Consultation en cours', true);
+    if (peerConnection.connectionState === 'failed') setStatus('Connexion échouée — réessayez', false);
+  };
+}
+
+async function createOffer() {
+  const offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+  socket.emit('offer', { roomId, sdp: offer });
+}
+
+async function answerOffer(sdp) {
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(sdp));
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+  socket.emit('answer', { roomId, sdp: answer });
+}
+
+function toggleMic() {
+  micOn = !micOn;
+  localStream.getAudioTracks().forEach(t => t.enabled = micOn);
+  document.getElementById('btn-mic').className = 'ctrl-btn ' + (micOn ? 'gray' : 'orange');
+  document.getElementById('icon-mic').innerHTML = micOn
+    ? '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>'
+    : '<line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>';
+}
+
+function toggleCam() {
+  camOn = !camOn;
+  localStream.getVideoTracks().forEach(t => t.enabled = camOn);
+  document.getElementById('btn-cam').className = 'ctrl-btn ' + (camOn ? 'gray' : 'orange');
+  document.getElementById('icon-cam').innerHTML = camOn
+    ? '<path d="M23 7 16 12 23 17V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>'
+    : '<line x1="1" y1="1" x2="23" y2="23"/><path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3m3-3h6l2 3h4a2 2 0 0 1 2 2v9.34m-7.72-2.06a4 4 0 1 1-5.56-5.56"/>';
+}
+
+function endCall() {
+  if (peerConnection) peerConnection.close();
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  socket.emit('stop-sensor');
+  window.location.href = user.role === 'doctor' ? '/doctor.html' : '/patient.html';
+}
+
+function setStatus(text, connected) {
+  document.getElementById('conn-label').textContent = text;
+  document.getElementById('conn-dot').className = 'dot' + (connected ? ' connected' : '');
+}
+
+async function generateFHIR() {
+  if (!lastSensorData) { alert('Aucune donnée capteur disponible.'); return; }
+  const res = await fetch('/api/fhir/observation', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ patientId: user.id, ...lastSensorData })
+  });
+  const data = await res.json();
+  const output = document.getElementById('fhir-output');
+  output.style.display = 'block';
+  output.textContent = JSON.stringify(data.observations[0], null, 2);
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "name": "Dr. siham",
+    "email": "siham@test.com",
+    "password": "$2b$10$Fb2PNB42QsnQL4bl9LemruVJzd.FjAv/d4CMNUibF0vQ6tkUx252u",
+    "role": "doctor",
+    "specialty": "Médecine générale",
+    "createdAt": "2026-05-14T10:53:40.965Z"
+  },
+  {
+    "id": "adecdb26-b39c-452a-826a-b85c6205aeaa",
+    "name": "soundous bellafkih",
+    "email": "soundous@test.com",
+    "password": "$2b$10$WTsRU4YOPbttDnnCALqE6e7fYOZsc8SVHhvG6GWY/PRshwL2Y4tJi",
+    "role": "patient",
+    "specialty": null,
+    "createdAt": "2026-05-14T10:59:21.497Z"
+  },
+  {
+    "id": "6021f729-fe31-4e75-bef1-069fbc9fa0c3",
+    "name": "sousou",
+    "email": "sousou@gmail.com",
+    "password": "$2b$10$EkYq5YkrnCODQBigV.xagubRf/geY24i.GmAu5BH5CzW1CqBOg99.",
+    "role": "patient",
+    "specialty": null,
+    "createdAt": "2026-05-20T08:23:39.522Z"
+  },
+  {
+    "id": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "name": "dr soundous",
+    "email": "soundous@gmail.com",
+    "password": "$2b$10$jwRU80wtrQP7YYbRfhdsj.nTR1g0jmP3fbi8WAWb9Rm3HhXJZdm4O",
+    "role": "doctor",
+    "specialty": "Médecine générale",
+    "createdAt": "2026-05-20T08:38:31.889Z"
+  },
+  {
+    "id": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "name": "dr sawsan",
+    "email": "sawsan@gmail.com",
+    "password": "$2b$10$U/7FMz2TOSXB3sb9EwB/GOWIBINBQcqcdKo42.AdnRMfEem/.BhEC",
+    "role": "doctor",
+    "specialty": "Cardiologie",
+    "createdAt": "2026-05-20T14:27:32.130Z"
+  },
+  {
+    "id": "191d27fe-bbb1-4c9d-b127-11c8a05f41b3",
+    "name": "siham berrohou",
+    "email": "sihaam@test.com",
+    "password": "$2b$10$abdXZCyQN0s6YFAviQNnkO1BrLmONynIP6/TRd.3GEeFbWCzsy0OW",
+    "role": "patient",
+    "specialty": null,
+    "createdAt": "2026-05-20T14:28:21.098Z"
+  },
+  {
+    "id": "a841e2dd-dcea-4e2e-b377-c9401e15ff50",
+    "name": "sondos",
+    "email": "sondos@gmail.com",
+    "password": "$2b$10$VJbv8v0OG/YOr0qZdpX9EeI3ROr2Kiu9ZL/uC/vlbKtzu5urKnldC",
+    "role": "patient",
+    "specialty": null,
+    "createdAt": "2026-05-20T14:35:24.159Z"
+  }
+]

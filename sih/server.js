@@ -1,0 +1,267 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const bcrypt = require('bcryptjs');
+const fs = require('fs');
+const path = require('path');
+const { v4: uuidv4 } = require('uuid');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+const PORT = 3000;
+const USERS_FILE = path.join(__dirname, 'data', 'users.json');
+const HISTORY_FILE = path.join(__dirname, 'data', 'history.json');
+
+// ─────────────────────────────────────────
+// Middleware
+// ─────────────────────────────────────────
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// ─────────────────────────────────────────
+// Utilitaires base de données
+// ─────────────────────────────────────────
+function loadUsers() {
+  if (!fs.existsSync(USERS_FILE)) return [];
+  return JSON.parse(fs.readFileSync(USERS_FILE, 'utf-8'));
+}
+
+function saveUsers(users) {
+  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+}
+
+function loadHistory() {
+  if (!fs.existsSync(HISTORY_FILE)) return [];
+  return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf-8'));
+}
+
+function saveHistory(history) {
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2));
+}
+
+// ─────────────────────────────────────────
+// Routes API — Authentification
+// ─────────────────────────────────────────
+app.post('/api/register', async (req, res) => {
+  const { name, email, password, role, specialty } = req.body;
+  if (!name || !email || !password || !role) {
+    return res.status(400).json({ error: 'Champs obligatoires manquants.' });
+  }
+  if (!['patient', 'doctor'].includes(role)) {
+    return res.status(400).json({ error: 'Rôle invalide.' });
+  }
+  const users = loadUsers();
+  if (users.find(u => u.email === email)) {
+    return res.status(409).json({ error: 'Email déjà utilisé.' });
+  }
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const newUser = {
+    id: uuidv4(),
+    name,
+    email,
+    password: hashedPassword,
+    role,
+    specialty: role === 'doctor' ? (specialty || 'Médecine générale') : null,
+    createdAt: new Date().toISOString()
+  };
+  users.push(newUser);
+  saveUsers(users);
+  const { password: _, ...userSafe } = newUser;
+  res.status(201).json({ message: 'Compte créé.', user: userSafe });
+});
+
+app.post('/api/login', async (req, res) => {
+  const { email, password } = req.body;
+  const users = loadUsers();
+  const user = users.find(u => u.email === email);
+  if (!user) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
+  const valid = await bcrypt.compare(password, user.password);
+  if (!valid) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
+  const { password: _, ...userSafe } = user;
+  res.json({ message: 'Connexion réussie.', user: userSafe });
+});
+
+// ─────────────────────────────────────────
+// Route API — Annuaire des médecins
+// ─────────────────────────────────────────
+app.get('/api/doctors', (req, res) => {
+  const users = loadUsers();
+  const doctors = users
+    .filter(u => u.role === 'doctor')
+    .map(({ id, name, specialty }) => ({ id, name, specialty }));
+  res.json(doctors);
+});
+
+// ─────────────────────────────────────────
+// Route API — Historique
+// ─────────────────────────────────────────
+app.get('/api/history', (req, res) => {
+  const history = loadHistory();
+  res.json(history);
+});
+
+// ─────────────────────────────────────────
+// Route API — FHIR Observation
+// ─────────────────────────────────────────
+app.post('/api/fhir/observation', (req, res) => {
+  const { patientId, heartRate, temperature, spo2, timestamp } = req.body;
+  const observations = [];
+
+  if (heartRate !== undefined) {
+    observations.push(buildObservation({
+      id: uuidv4(), patientId, timestamp,
+      loincCode: '8867-4', loincDisplay: 'Heart rate',
+      value: heartRate, unit: 'beats/minute', ucumUnit: '/min',
+      snomedCode: '364075005', snomedDisplay: 'Heart rate (observable entity)'
+    }));
+  }
+  if (temperature !== undefined) {
+    observations.push(buildObservation({
+      id: uuidv4(), patientId, timestamp,
+      loincCode: '8310-5', loincDisplay: 'Body temperature',
+      value: temperature, unit: 'Cel', ucumUnit: 'Cel',
+      snomedCode: '386725007', snomedDisplay: 'Body temperature (observable entity)'
+    }));
+  }
+  if (spo2 !== undefined) {
+    observations.push(buildObservation({
+      id: uuidv4(), patientId, timestamp,
+      loincCode: '2708-6', loincDisplay: 'Oxygen saturation in Arterial blood',
+      value: spo2, unit: '%', ucumUnit: '%',
+      snomedCode: '103228002', snomedDisplay: 'Hemoglobin saturation with oxygen (observable entity)'
+    }));
+  }
+  res.json({ observations });
+});
+
+function buildObservation({ id, patientId, timestamp, loincCode, loincDisplay, value, unit, ucumUnit, snomedCode, snomedDisplay }) {
+  return {
+    resourceType: 'Observation',
+    id,
+    status: 'final',
+    category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'vital-signs', display: 'Vital Signs' }] }],
+    code: {
+      coding: [
+        { system: 'http://loinc.org', code: loincCode, display: loincDisplay },
+        { system: 'http://snomed.info/sct', code: snomedCode, display: snomedDisplay }
+      ],
+      text: loincDisplay
+    },
+    subject: { reference: `Patient/${patientId}` },
+    effectiveDateTime: timestamp || new Date().toISOString(),
+    valueQuantity: { value, unit, system: 'http://unitsofmeasure.org', code: ucumUnit }
+  };
+}
+
+// ─────────────────────────────────────────
+// Gestion des salles
+// ─────────────────────────────────────────
+const rooms = {};
+
+// ─────────────────────────────────────────
+// Socket.IO
+// ─────────────────────────────────────────
+io.on('connection', (socket) => {
+  console.log(`[Socket] Connecté : ${socket.id}`);
+
+  socket.on('join-room', ({ roomId, userId, role }) => {
+    socket.join(roomId);
+    socket.data.roomId = roomId;
+    socket.data.userId = userId;
+    socket.data.role = role;
+    if (!rooms[roomId]) rooms[roomId] = {};
+    rooms[roomId][role] = socket.id;
+    console.log(`[Room] ${role} (${userId}) a rejoint la salle ${roomId}`);
+    socket.to(roomId).emit('user-joined', { role, userId });
+  });
+
+  // ── Appel médecin ──
+  socket.on('call-doctor', ({ doctorId, roomId, patientName }) => {
+    console.log(`[Appel] Patient appelle le médecin ${doctorId}`);
+    socket.to('waiting_' + doctorId).emit('incoming-call', { roomId, patientName });
+  });
+
+  // ── Signalisation WebRTC ──
+  socket.on('offer', ({ roomId, sdp }) => {
+    console.log(`[WebRTC] Offre SDP reçue pour la salle ${roomId}`);
+    socket.to(roomId).emit('offer', { sdp });
+  });
+
+  socket.on('answer', ({ roomId, sdp }) => {
+    console.log(`[WebRTC] Réponse SDP reçue pour la salle ${roomId}`);
+    socket.to(roomId).emit('answer', { sdp });
+  });
+
+  socket.on('ice-candidate', ({ roomId, candidate }) => {
+    socket.to(roomId).emit('ice-candidate', { candidate });
+  });
+
+  // ── Pseudo-capteur ──
+  socket.on('start-sensor', ({ roomId }) => {
+    console.log(`[Capteur] Démarrage pour la salle ${roomId}`);
+    const interval = setInterval(() => {
+      if (!rooms[roomId]) { clearInterval(interval); return; }
+      io.to(roomId).emit('sensor-data', generateSensorData());
+    }, 2000);
+    socket.data.sensorInterval = interval;
+  });
+
+  socket.on('stop-sensor', () => {
+    if (socket.data.sensorInterval) clearInterval(socket.data.sensorInterval);
+  });
+
+  // ── Chat ──
+  socket.on('chat-message', ({ roomId, name, text, role }) => {
+    io.to(roomId).emit('chat-message', { name, text, role });
+  });
+
+  // ── Déconnexion ──
+  socket.on('disconnect', () => {
+    console.log(`[Socket] Déconnecté : ${socket.id}`);
+    if (socket.data.sensorInterval) clearInterval(socket.data.sensorInterval);
+
+    const { roomId, role, userId } = socket.data;
+    if (roomId && rooms[roomId]) {
+
+      // Sauvegarder dans l'historique si consultation réelle
+      if (rooms[roomId].patient && rooms[roomId].doctor) {
+        const users = loadUsers();
+        const history = loadHistory();
+        history.push({
+          id: uuidv4(),
+          roomId,
+          date: new Date().toISOString(),
+          patientId: rooms[roomId].patient ? userId : null,
+          doctorId: rooms[roomId].doctor ? userId : null,
+          duration: '~consultation'
+        });
+        saveHistory(history);
+      }
+
+      delete rooms[roomId][role];
+      if (Object.keys(rooms[roomId]).length === 0) delete rooms[roomId];
+      socket.to(roomId).emit('user-left', { role });
+    }
+  });
+});
+
+// ─────────────────────────────────────────
+// Génération pseudo-capteur
+// ─────────────────────────────────────────
+function generateSensorData() {
+  return {
+    timestamp: new Date().toISOString(),
+    heartRate: Math.round(70 + (Math.random() - 0.5) * 20),
+    temperature: parseFloat((36.6 + (Math.random() - 0.5) * 1.0).toFixed(1)),
+    spo2: Math.round(97 + (Math.random() - 0.5) * 4)
+  };
+}
+
+// ─────────────────────────────────────────
+// Démarrage
+// ─────────────────────────────────────────
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Serveur démarré sur http://localhost:${PORT}`);
+});

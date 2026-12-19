@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>TeleSante Connect | Projet Final</title>
+    <style>
+        :root { --primary: #0596de; --danger: #ef4444; --bg: #f8fafc; --text: #1e293b; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; overflow: hidden; }
+        .hidden { display: none !important; }
+        
+        /* Navbar */
+        .navbar { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); height: 70px; box-sizing: border-box; }
+        .logo { font-weight: bold; font-size: 20px; color: var(--primary); }
+        .role-badge { background: #e2e8f0; padding: 5px 12px; border-radius: 20px; font-size: 14px; }
+
+        /* Boutons */
+        .btn-main { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .btn-back { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; padding: 10px 20px; border-radius: 10px; cursor: pointer; font-weight: 600; margin-bottom: 20px; }
+        .btn-hangup { background: var(--danger); color: white; border: none; padding: 15px; border-radius: 12px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; }
+
+        /* Auth */
+        .overlay { position: fixed; inset: 0; background: var(--bg); display: flex; justify-content: center; align-items: center; z-index: 100; }
+        .auth-card { background: white; padding: 40px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); width: 400px; }
+        .auth-input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; }
+        
+        /* Grilles & Cards */
+        .grid-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; padding: 40px; }
+        .spec-card { background: white; padding: 30px; border-radius: 20px; text-align: center; border: 1px solid #e2e8f0; cursor: pointer; }
+
+        /* Waiting */
+        #waiting-view { text-align: center; padding-top: 100px; background: #1e293b; color: white; height: 100vh; }
+        .loader { border: 5px solid #334155; border-top: 5px solid #0596de; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Visio Grid */
+        .visio-grid { display: grid; grid-template-columns: 1fr 350px; height: calc(100vh - 70px); gap: 15px; padding: 15px; box-sizing: border-box; background: #0f172a; }
+        .video-container { position: relative; background: #000; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        #remoteVideo { width: 100%; height: 100%; object-fit: cover; background: #232323; }
+        #localVideo { position: absolute; bottom: 20px; right: 20px; width: 180px; border-radius: 12px; border: 2px solid white; background: #444; z-index: 10; }
+
+        /* SIDE PANEL & MESSAGERIE */
+        .side-panel { display: flex; flex-direction: column; background: white; border-radius: 20px; padding: 20px; height: 100%; box-sizing: border-box; }
+        
+        #chat-messages { 
+            flex-grow: 1; 
+            padding: 10px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+            background: #fdfdfd;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .message { 
+            max-width: 85%; 
+            padding: 10px 14px; 
+            border-radius: 18px; 
+            font-size: 13px; 
+            line-height: 1.4; 
+            position: relative; 
+            word-wrap: break-word; 
+        }
+
+        .msg-me { 
+            align-self: flex-end; 
+            background-color: var(--primary); 
+            color: white; 
+            border-bottom-right-radius: 4px; 
+        }
+
+        .msg-other { 
+            align-self: flex-start; 
+            background-color: #f1f5f9; 
+            color: #1e293b; 
+            border-bottom-left-radius: 4px; 
+            border: 1px solid #e2e8f0; 
+        }
+
+        .msg-info { font-size: 10px; display: block; margin-bottom: 3px; opacity: 0.8; font-weight: bold; }
+
+        /* FHIR Modal */
+        .fhir-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .fhir-content { background: white; padding: 25px; border-radius: 20px; width: 550px; }
+        pre { background: #1e293b; color: #38bdf8; padding: 15px; border-radius: 10px; overflow: auto; max-height: 350px; font-size: 11px; }
+    </style>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">🩺 TeleSante Connect</div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <div id="user-info" class="role-badge">Non connecté</div>
+            <button id="logout-btn" class="hidden" onclick="logout()" style="background:none; border: 1px solid var(--danger); color: var(--danger); padding: 5px 12px; border-radius: 8px; cursor: pointer; font-weight: bold;">Déconnexion</button>
+        </div>
+    </nav>
+
+    <div id="auth-screen" class="overlay">
+        <div class="auth-card">
+            <div id="login-box">
+                <h2>Connexion</h2>
+                <input type="email" id="email" placeholder="Email" class="auth-input">
+                <input type="password" id="password" placeholder="Mot de passe" class="auth-input">
+                <button class="btn-main" onclick="login()">Se connecter</button>
+                <p style="text-align:center; font-size:14px; margin-top:15px;">Pas de compte ? <a href="#" onclick="showRegister(true)" style="color:var(--primary); text-decoration:none; font-weight:bold;">S'inscrire</a></p>
+            </div>
+
+            <div id="register-box" class="hidden">
+                <h2>Inscription</h2>
+                <input type="text" id="reg-name" placeholder="Nom complet" class="auth-input">
+                <input type="email" id="reg-email" placeholder="Email" class="auth-input">
+                <input type="password" id="reg-password" placeholder="Mot de passe" class="auth-input">
+                <select id="reg-role" class="auth-input" onchange="toggleSpecSelect()">
+                    <option value="patient">Patient</option>
+                    <option value="medecin">Médecin</option>
+                </select>
+                <div id="spec-select-container" class="hidden">
+                    <select id="reg-spec" class="auth-input">
+                        <option value="cardiologie">Cardiologie</option>
+                        <option value="nutrition">Nutrition</option>
+                        <option value="psychologie">Psychologie</option>
+                    </select>
+                </div>
+                <button class="btn-main" onclick="register()">Créer le compte</button>
+                <p style="text-align:center; font-size:14px; margin-top:15px;"><a href="#" onclick="showRegister(false)" style="color:var(--primary); text-decoration:none;">Retour à la connexion</a></p>
+            </div>
+        </div>
+    </div>
+
+    <main id="main-app" class="hidden">
+        <section id="patient-view" class="hidden"></section>
+        
+        <section id="form-view" class="hidden" style="padding: 50px;">
+            <div style="background:white; padding:30px; border-radius:20px; max-width:500px; margin:auto;">
+                <h3 id="selected-doc-label">Consultation</h3>
+                <textarea id="p-symptoms" placeholder="Motif de consultation..." class="auth-input" style="height:100px;"></textarea>
+                <button class="btn-main" onclick="sendToWaitingRoom()">Entrer en salle d'attente</button>
+            </div>
+        </section>
+
+        <section id="waiting-view" class="hidden">
+            <div class="loader"></div>
+            <h3>Appel en cours...</h3>
+            <p>Veuillez patienter, le médecin va valider votre demande.</p>
+        </section>
+
+        <section id="medecin-view" class="hidden" style="padding: 40px;"></section>
+
+        <section id="visio-view" class="hidden">
+            <div class="visio-grid">
+                <div class="video-container">
+                    <video id="remoteVideo" autoplay playsinline></video>
+                    <video id="localVideo" autoplay playsinline muted></video>
+                </div>
+                <div class="side-panel">
+                    <div id="chat-messages"></div>
+                    <div style="display:flex; padding-top:10px; gap:8px; border-top: 1px solid #eee;">
+                        <input type="text" id="chat-input" placeholder="Message..." style="flex:1; padding:10px; border-radius:10px; border:1px solid #ddd; outline:none;">
+                        <button onclick="sendMessage()" style="border:none; background:var(--primary); color:white; border-radius:10px; padding:0 15px; font-weight:bold;">OK</button>
+                    </div>
+                    <div id="medecin-tools" class="hidden" style="margin-top: 15px;">
+                        <canvas id="bpmChart" style="max-height: 100px;"></canvas>
+                        <button onclick="toggleFhirModal()" class="btn-main" style="margin: 10px 0; font-size:12px; background: #64748b;">📊 Voir Ressources FHIR</button>
+                    </div>
+                    <button class="btn-hangup" onclick="logout()" style="margin-top: 10px;">🔴 Quitter</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="fhir-modal" class="fhir-overlay hidden">
+        <div class="fhir-content">
+            <h3>Standard HL7 FHIR (LOINC/SNOMED)</h3>
+            <pre id="fhir-json"></pre>
+            <button class="btn-main" onclick="toggleFhirModal()">Fermer</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

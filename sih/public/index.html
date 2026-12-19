@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TéléMed — Connexion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f0f4f8; --card: #ffffff; --primary: #1a6b5c;
+      --primary-h: #14554a; --accent: #e8f5f1; --text: #1a2e28;
+      --muted: #6b8c82; --border: #d0e4de; --error: #c0392b;
+      --success: #1a6b5c; --radius: 14px;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    body::before { content: ''; position: fixed; top: -200px; right: -200px; width: 600px; height: 600px; background: radial-gradient(circle, #c8ede4 0%, transparent 70%); pointer-events: none; }
+    .wrapper { width: 100%; max-width: 440px; position: relative; z-index: 1; }
+    .brand { text-align: center; margin-bottom: 32px; }
+    .brand-icon { width: 56px; height: 56px; background: var(--primary); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+    .brand h1 { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); letter-spacing: -0.5px; }
+    .brand p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 36px; box-shadow: 0 4px 24px rgba(26,107,92,0.08); }
+    .tabs { display: flex; background: var(--accent); border-radius: 10px; padding: 4px; margin-bottom: 28px; }
+    .tab-btn { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all 0.2s; }
+    .tab-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+    .form { display: none; flex-direction: column; gap: 16px; }
+    .form.active { display: flex; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 13px; font-weight: 500; color: var(--text); }
+    input, select { padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text); background: var(--card); transition: border-color 0.2s; outline: none; }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,107,92,0.12); }
+    #specialty-field { display: none; }
+    .btn-primary { padding: 13px; background: var(--primary); color: white; border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.2s; width: 100%; margin-top: 4px; }
+    .btn-primary:hover { background: var(--primary-h); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .msg { padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; display: none; }
+    .msg.error { background: #fdecea; color: var(--error); display: block; }
+    .msg.success { background: var(--accent); color: var(--success); display: block; }
+
+    /* Cartes de rôle avec icônes SVG */
+    .role-select { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .role-card { border: 1.5px solid var(--border); border-radius: 10px; padding: 16px 10px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .role-card:hover { border-color: var(--primary); }
+    .role-card.selected { border-color: var(--primary); background: var(--accent); }
+    .role-card input { display: none; }
+    .role-icon { width: 40px; height: 40px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; background: var(--accent); border-radius: 10px; }
+    .role-card.selected .role-icon { background: white; }
+    .role-icon svg { width: 22px; height: 22px; stroke: var(--primary); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .role-label { font-size: 13px; font-weight: 600; color: var(--text); }
+    .role-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="brand">
+    <div class="brand-icon">
+      <!-- Icône ECG / signal vital -->
+      <svg width="28" height="28" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+    <h1>TéléMed</h1>
+    <p>Plateforme de téléconsultation médicale</p>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('login')">Connexion</button>
+      <button class="tab-btn" onclick="switchTab('register')">Inscription</button>
+    </div>
+    <div id="msg" class="msg"></div>
+
+    <!-- Connexion -->
+    <form class="form active" id="form-login" onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="login-email">Adresse email</label>
+        <input type="email" id="login-email" placeholder="vous@exemple.fr" required/>
+      </div>
+      <div class="field">
+        <label for="login-password">Mot de passe</label>
+        <input type="password" id="login-password" placeholder="••••••••" required/>
+      </div>
+      <button type="submit" class="btn-primary" id="btn-login">Se connecter</button>
+    </form>
+
+    <!-- Inscription -->
+    <form class="form" id="form-register" onsubmit="handleRegister(event)">
+      <div class="field">
+        <label for="reg-name">Nom complet</label>
+        <input type="text" id="reg-name" placeholder="Dr. Martin / Alice Dupont" required/>
+      </div>
+      <div class="field">
+        <label for="reg-email">Adresse email</label>
+        <input type="email" id="reg-email" placeholder="vous@exemple.fr" required/>
+      </div>
+      <div class="field">
+        <label for="reg-password">Mot de passe</label>
+        <input type="password" id="reg-password" placeholder="••••••••" minlength="4" required/>
+      </div>
+
+      <div class="field">
+        <label>Votre rôle</label>
+        <div class="role-select">
+          <label class="role-card selected" id="card-patient">
+            <input type="radio" name="role" value="patient" checked onchange="onRoleChange('patient')"/>
+            <div class="role-icon">
+              <!-- Icône patient / personne -->
+              <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="role-label">Patient</div>
+            <div class="role-sub">Je consulte</div>
+          </label>
+          <label class="role-card" id="card-doctor">
+            <input type="radio" name="role" value="doctor" onchange="onRoleChange('doctor')"/>
+            <div class="role-icon">
+              <!-- Icône stéthoscope -->
+              <svg viewBox="0 0 24 24"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+            </div>
+            <div class="role-label">Médecin</div>
+            <div class="role-sub">Je reçois</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="field" id="specialty-field">
+        <label for="reg-specialty">Spécialité</label>
+        <select id="reg-specialty">
+          <option>Médecine générale</option>
+          <option>Cardiologie</option>
+          <option>Dermatologie</option>
+          <option>Pédiatrie</option>
+          <option>Neurologie</option>
+          <option>Psychiatrie</option>
+          <option>Pneumologie</option>
+          <option>Endocrinologie</option>
+        </select>
+      </div>
+      <button type="submit" class="btn-primary" id="btn-register">Créer mon compte</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach((b, i) =>
+      b.classList.toggle('active', (i === 0) === (tab === 'login')));
+    document.getElementById('form-login').classList.toggle('active', tab === 'login');
+    document.getElementById('form-register').classList.toggle('active', tab === 'register');
+    clearMsg();
+  }
+  function onRoleChange(role) {
+    document.getElementById('card-patient').classList.toggle('selected', role === 'patient');
+    document.getElementById('card-doctor').classList.toggle('selected', role === 'doctor');
+    document.getElementById('specialty-field').style.display = role === 'doctor' ? 'flex' : 'none';
+  }
+  function showMsg(text, type) {
+    const el = document.getElementById('msg');
+    el.textContent = text; el.className = 'msg ' + type;
+  }
+  function clearMsg() {
+    const el = document.getElementById('msg');
+    el.className = 'msg'; el.textContent = '';
+  }
+  async function handleLogin(e) {
+    e.preventDefault(); clearMsg();
+    const btn = document.getElementById('btn-login');
+    btn.disabled = true; btn.textContent = 'Connexion…';
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value.trim(),
+          password: document.getElementById('login-password').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { showMsg(data.error || 'Erreur.', 'error'); return; }
+      sessionStorage.setItem('user', JSON.stringify(data.user));
+      showMsg('Connexion réussie ! Redirection…', 'success');
+      setTimeout(() => {
+        window.location.href = data.user.role === 'doctor' ? '/doctor.html' : '/patient.html';
+      }, 800);
+    } catch { showMsg('Impossible de contacter le serveur.', 'error'); }
+    finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
+  }
+  async function handleRegister(e) {
+    e.preventDefault(); clearMsg();
+    const btn = document.getElementById('btn-register');
+    btn.disabled = true; btn.textContent = 'Création…';
+    try {
+      const res = await fetch('/api/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('reg-name').value.trim(),
+          email: document.getElementById('reg-email').value.trim(),
+          password: document.getElementById('reg-password').value,
+          role: document.querySelector('input[name="role"]:checked').value,
+          specialty: document.getElementById('reg-specialty').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { showMsg(data.error || 'Erreur.', 'error'); return; }
+      showMsg('Compte créé ! Vous pouvez vous connecter.', 'success');
+      setTimeout(() => switchTab('login'), 1500);
+    } catch { showMsg('Impossible de contacter le serveur.', 'error'); }
+    finally { btn.disabled = false; btn.textContent = 'Créer mon compte'; }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+[
+  {
+    "id": "155d60f5-fd16-4c07-b90d-e3be7aef14fc",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779268433685",
+    "date": "2026-05-20T09:16:38.106Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "8bd145f0-af39-46be-af88-7f8c04aea552",
+    "roomId": "room_5320a719-b53b-49f3-822b-bd7ec4e42a09_1779269863411",
+    "date": "2026-05-20T09:38:08.528Z",
+    "patientId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "doctorId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "duration": "~consultation"
+  },
+  {
+    "id": "1f7abc30-937e-4a62-b441-df7bfe4f2ee1",
+    "roomId": "room_5320a719-b53b-49f3-822b-bd7ec4e42a09_1779276159380",
+    "date": "2026-05-20T11:23:19.388Z",
+    "patientId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "doctorId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "duration": "~consultation"
+  },
+  {
+    "id": "26577f8c-50cf-4dfe-bc8b-9d89b75e2105",
+    "roomId": "room_5320a719-b53b-49f3-822b-bd7ec4e42a09_1779276246943",
+    "date": "2026-05-20T11:25:46.657Z",
+    "patientId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "doctorId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "duration": "~consultation"
+  },
+  {
+    "id": "c7e4b063-52ad-426d-b537-48a73ee2917e",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779282858662",
+    "date": "2026-05-20T13:14:53.327Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "69fc3e65-fdaf-4892-872f-3d0f862e9295",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779282925099",
+    "date": "2026-05-20T13:19:42.231Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "170068a8-6352-4812-9d01-1db905f886ec",
+    "roomId": "room_5320a719-b53b-49f3-822b-bd7ec4e42a09_1779286672060",
+    "date": "2026-05-20T14:21:00.209Z",
+    "patientId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "doctorId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "duration": "~consultation"
+  },
+  {
+    "id": "b94091a1-f7e9-45ac-8ed2-e447150c6dfe",
+    "roomId": "room_5320a719-b53b-49f3-822b-bd7ec4e42a09_1779286976417",
+    "date": "2026-05-20T14:23:24.385Z",
+    "patientId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "doctorId": "5320a719-b53b-49f3-822b-bd7ec4e42a09",
+    "duration": "~consultation"
+  },
+  {
+    "id": "9c622677-b01c-4660-8377-fcdfe3a7f38e",
+    "roomId": "room_50ff386d-2874-466b-a040-123ad6cea3f5_1779287333984",
+    "date": "2026-05-20T14:29:24.412Z",
+    "patientId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "doctorId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "duration": "~consultation"
+  },
+  {
+    "id": "875fed8d-31f4-49d5-853c-515b555d541b",
+    "roomId": "room_50ff386d-2874-466b-a040-123ad6cea3f5_1779287475333",
+    "date": "2026-05-20T14:31:39.480Z",
+    "patientId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "doctorId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "duration": "~consultation"
+  },
+  {
+    "id": "71542286-2fad-4a16-bf6d-26f04f60a5b9",
+    "roomId": "room_50ff386d-2874-466b-a040-123ad6cea3f5_1779287510824",
+    "date": "2026-05-20T14:32:01.085Z",
+    "patientId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "doctorId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "duration": "~consultation"
+  },
+  {
+    "id": "b2403298-e0f4-41fd-bee2-cfa425cf7cb1",
+    "roomId": "room_50ff386d-2874-466b-a040-123ad6cea3f5_1779287622545",
+    "date": "2026-05-20T14:34:02.359Z",
+    "patientId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "doctorId": "50ff386d-2874-466b-a040-123ad6cea3f5",
+    "duration": "~consultation"
+  },
+  {
+    "id": "1391afc1-db2a-431c-8056-8e6e1e662a30",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779287761235",
+    "date": "2026-05-20T14:39:14.840Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "0eb0f242-2a42-4083-b6e9-f0d01ec9e638",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779287963056",
+    "date": "2026-05-20T14:39:32.261Z",
+    "patientId": "a841e2dd-dcea-4e2e-b377-c9401e15ff50",
+    "doctorId": "a841e2dd-dcea-4e2e-b377-c9401e15ff50",
+    "duration": "~consultation"
+  },
+  {
+    "id": "26ef2977-dac5-4bc3-bc47-8519205b27fc",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779292009155",
+    "date": "2026-05-20T15:46:59.397Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "25bb97cd-0489-494c-af1d-4e925c75c4b5",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779292022616",
+    "date": "2026-05-20T15:47:07.893Z",
+    "patientId": "a841e2dd-dcea-4e2e-b377-c9401e15ff50",
+    "doctorId": "a841e2dd-dcea-4e2e-b377-c9401e15ff50",
+    "duration": "~consultation"
+  },
+  {
+    "id": "dd425028-e87e-4559-a024-8cc1ddb1377e",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779292229353",
+    "date": "2026-05-20T15:52:28.129Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "25e844ed-cd06-47fc-a6b8-b49f93f4bfaf",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779292372596",
+    "date": "2026-05-20T15:58:32.679Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  },
+  {
+    "id": "73d4a3d4-9e10-469f-9450-fb12b3aa9044",
+    "roomId": "room_5271d71b-6d64-4a25-b1e5-1d54f8410600_1779352308636",
+    "date": "2026-05-21T08:35:28.601Z",
+    "patientId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "doctorId": "5271d71b-6d64-4a25-b1e5-1d54f8410600",
+    "duration": "~consultation"
+  }
+]
