@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TéléMed — Espace professionnel</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: 'DM Sans', Arial, sans-serif; background: #f0f4f8; margin: 0; color: #1a2e28; }
+    header { background: #fff; border-bottom: 1px solid #d0e4de; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    header h1 { font-size: 20px; margin: 0; }
+    .who { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+    .badge { padding: 3px 10px; background: #e8f5f1; color: #14554a; border: 1px solid #b8dcd2; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    button, .btn { padding: 9px 14px; border: 1.5px solid #d0e4de; background: #fff; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; color: #1a2e28; text-decoration: none; display: inline-block; }
+    button:hover, .btn:hover { border-color: #1a6b5c; color: #1a6b5c; }
+    main { max-width: 900px; margin: 28px auto; padding: 0 16px; display: grid; gap: 18px; }
+    .card { background: #fff; border: 1px solid #d0e4de; border-radius: 14px; padding: 22px; }
+    h2 { margin: 0 0 6px; font-size: 18px; }
+    .sub { color: #6b8c82; font-size: 14px; margin: 0 0 14px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; }
+    .msg.ok { display: block; background: #e8f5f1; color: #14554a; border: 1px solid #b8dcd2; }
+    .msg.err { display: block; background: #fdecea; color: #a12622; border: 1px solid #f3c1bd; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e3eeea; }
+    th { color: #6b8c82; font-weight: 600; }
+    .refus { color: #a12622; font-weight: 600; }
+    .scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TéléMed — Espace professionnel</h1>
+    <div class="who"><span id="who"></span><span class="badge" id="role"></span><button onclick="logout()">Déconnexion</button></div>
+  </header>
+  <main>
+    <div class="card">
+      <h2>Mes actions</h2>
+      <p class="sub" id="roleHelp"></p>
+      <div class="actions" id="links"></div>
+    </div>
+
+    <div class="card">
+      <h2>Test de contrôle d'accès</h2>
+      <p class="sub">Essaie d'ouvrir le journal d'accès (réservé à l'administrateur) avec ton rôle actuel.</p>
+      <button onclick="testLogs()">Ouvrir le journal d'accès</button>
+      <div class="msg" id="testMsg"></div>
+    </div>
+
+    <div class="card" id="logsCard" style="display:none">
+      <h2>Journal d'accès</h2>
+      <p class="sub">Les 200 derniers événements (qui, quoi, quand, décision).</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Heure</th><th>Événement</th><th>Utilisateur</th><th>Rôle</th><th>Requête</th><th>Raison</th></tr></thead>
+        <tbody id="logs"></tbody>
+      </table></div>
+    </div>
+  </main>
+
+  <script>
+    const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+    const token = sessionStorage.getItem('token');
+    if (!user || !token) window.location.href = '/';
+
+    const ROLES = {
+      secretariat: { label: 'Secrétariat', help: "Accueil des patients : création des dossiers et des consultations.", links: [] },
+      radiologue:  { label: 'Radiologue',  help: "Consultation des prescriptions d'examens et des résultats d'imagerie.", links: [] },
+      admin:       { label: 'Administrateur', help: "Supervision du système et consultation du journal d'accès.", links: [] }
+    };
+    const info = ROLES[user.role] || { label: user.role, help: '', links: [] };
+    document.getElementById('who').textContent = user.name;
+    document.getElementById('role').textContent = info.label;
+    document.getElementById('roleHelp').textContent = info.help;
+    const links = document.getElementById('links');
+    if (user.role === 'admin') {
+      const b = document.createElement('button'); b.textContent = 'Afficher le journal d\'accès'; b.onclick = loadLogs; links.appendChild(b);
+    } else {
+      links.textContent = 'Aucune action disponible pour le moment.';
+    }
+
+    function logout() { sessionStorage.clear(); window.location.href = '/'; }
+
+    async function fetchLogs() {
+      const r = await fetch('/api/admin/logs', { headers: { Authorization: 'Bearer ' + token } });
+      return { status: r.status, data: await r.json() };
+    }
+
+    async function testLogs() {
+      const m = document.getElementById('testMsg');
+      const { status, data } = await fetchLogs();
+      if (status === 200) { m.className = 'msg ok'; m.textContent = 'Accès autorisé (200) : le journal contient ' + data.length + ' événement(s).'; renderLogs(data); }
+      else { m.className = 'msg err'; m.textContent = 'Accès refusé (' + status + ') : ' + data.error; }
+    }
+
+    async function loadLogs() {
+      const { status, data } = await fetchLogs();
+      if (status === 200) renderLogs(data);
+    }
+
+    function renderLogs(entries) {
+      document.getElementById('logsCard').style.display = 'block';
+      const tb = document.getElementById('logs'); tb.textContent = '';
+      for (const e of entries) {
+        const tr = document.createElement('tr');
+        const cells = [new Date(e.time).toLocaleString('fr-FR'), e.event, e.user || 'anonyme', e.role || '', e.method + ' ' + e.path, e.raison || ''];
+        cells.forEach((c, i) => {
+          const td = document.createElement('td'); td.textContent = c;
+          if (i === 1 && e.event === 'ACCES_REFUSE') td.className = 'refus';
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      }
+    }
+  </script>
+</body>
+</html>

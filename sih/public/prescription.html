@@ -73,6 +73,10 @@
 
   <script>
     const $ = id => document.getElementById(id);
+    const user = JSON.parse(sessionStorage.getItem('user') || 'null');
+    const token = sessionStorage.getItem('token');
+    if (!user || !token) window.location.href = '/';
+    if (user && user.practitionerId) $('practitionerId').value = user.practitionerId;
     $('send').addEventListener('click', async () => {
       const msg = $('msg'), out = $('json'), btn = $('send');
       msg.className = ''; out.style.display = 'none';
@@ -82,7 +86,7 @@
       try {
         const r = await fetch('/api/prescription', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({
             examen,
             patientId: $('patientId').value.trim(),
@@ -92,6 +96,7 @@
           })
         });
         const data = await r.json();
+        if (r.status === 403) throw new Error('ACCÈS REFUSÉ (403) — ' + data.error);
         if (!r.ok) throw new Error(data.error || 'Erreur inconnue');
         msg.className = 'ok';
         msg.textContent = 'Prescription ' + data.serviceRequest.id + ' enregistrée dans le SIH.';

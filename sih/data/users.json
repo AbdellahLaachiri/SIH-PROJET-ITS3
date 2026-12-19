@@ -61,5 +61,45 @@
     "role": "patient",
     "specialty": null,
     "createdAt": "2026-05-20T14:35:24.159Z"
+  },
+  {
+    "id": "9743abc6-b6bb-4ab7-8c2c-97daefdca787",
+    "name": "Sophie Secrétariat",
+    "email": "secretariat@sih.local",
+    "password": "$2b$10$vhezuOrDmT9rhrrthl8YJeGThWZztmwUXkJ2myKS1pWSGFkJvcyv2",
+    "role": "secretariat",
+    "specialty": null,
+    "practitionerId": null,
+    "createdAt": "2026-12-19T19:45:16.384Z"
+  },
+  {
+    "id": "cfe41242-b94a-48a1-9a1d-92dcea086caf",
+    "name": "Dr Claire Martin",
+    "email": "medecin@sih.local",
+    "password": "$2b$10$few4ajo8DR.OYM9iVtFyO.oQ/5OIz67qUsjiOEYe3GnRxicFEzeDq",
+    "role": "doctor",
+    "specialty": "Médecine générale",
+    "practitionerId": "prac-001",
+    "createdAt": "2026-12-19T19:45:16.535Z"
+  },
+  {
+    "id": "81e0a3cc-9b91-41cf-bcea-ad17990d7df5",
+    "name": "Dr Paul Bernard",
+    "email": "radiologue@sih.local",
+    "password": "$2b$10$tfXMPWxRPERhF/7VGEYLhempaNq9xyXFpmebic7YtEnpdGl5GR71i",
+    "role": "radiologue",
+    "specialty": "Radiologie",
+    "practitionerId": "prac-002",
+    "createdAt": "2026-12-19T19:45:16.655Z"
+  },
+  {
+    "id": "aadbc054-1748-4dab-91c4-25dad693b603",
+    "name": "Administrateur SIH",
+    "email": "admin@sih.local",
+    "password": "$2b$10$GFfB/SL5UULjtBfUkyRdqeGVT3uvxFj5g9.WTXom5HwS22pSxLQru",
+    "role": "admin",
+    "specialty": null,
+    "practitionerId": null,
+    "createdAt": "2026-12-19T19:45:16.798Z"
   }
 ]

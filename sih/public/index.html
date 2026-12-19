@@ -178,9 +178,11 @@
       const data = await res.json();
       if (!res.ok) { showMsg(data.error || 'Erreur.', 'error'); return; }
       sessionStorage.setItem('user', JSON.stringify(data.user));
+      sessionStorage.setItem('token', data.token);
       showMsg('Connexion réussie ! Redirection…', 'success');
+      const pages = { doctor: '/doctor.html', patient: '/patient.html' };
       setTimeout(() => {
-        window.location.href = data.user.role === 'doctor' ? '/doctor.html' : '/patient.html';
+        window.location.href = pages[data.user.role] || '/espace-pro.html';
       }, 800);
     } catch { showMsg('Impossible de contacter le serveur.', 'error'); }
     finally { btn.disabled = false; btn.textContent = 'Se connecter'; }

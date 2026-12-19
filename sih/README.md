@@ -17,5 +17,17 @@ puis ouvrir http://localhost:3000
 - [x] Patient/Encounter dans FHIR (pat-001, enc-001)
 - [x] Formulaire de prescription (/prescription.html) -> ServiceRequest (sr-001)
 - [ ] Résultat dans le dossier patient (DocumentReference + Orthanc)
-- [ ] 4 rôles : secrétariat, médecin, radiologue, administrateur
+- [x] 4 rôles : secrétariat, médecin, radiologue, administrateur (jeton + 401/403 + journal `data/access.log`)
 - [ ] Reverse proxy HTTPS + refus d'accès + journaux
+
+## Comptes du personnel
+    node seed-staff.js        (mot de passe par défaut : Sih2026! ; ou STAFF_PASSWORD=...)
+
+| Rôle | Email | Droits |
+|---|---|---|
+| Secrétariat | secretariat@sih.local | espace professionnel |
+| Médecin | medecin@sih.local | prescrire un examen (ServiceRequest) |
+| Radiologue | radiologue@sih.local | lire les prescriptions |
+| Administrateur | admin@sih.local | lire le journal d'accès |
+
+Un rôle non autorisé reçoit 403, une requête sans connexion reçoit 401 ; les deux sont écrits dans `data/access.log`.

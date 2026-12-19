@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
@@ -17,6 +18,7 @@ const HISTORY_FILE = path.join(__dirname, 'data', 'history.json');
 // ─────────────────────────────────────────
 // Middleware
 // ─────────────────────────────────────────
+app.set('trust proxy', true); // derrière le reverse proxy HTTPS, req.ip = vraie IP
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -39,6 +41,52 @@ function loadHistory() {
 
 function saveHistory(history) {
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2));
+}
+
+// ─────────────────────────────────────────
+// Authentification par jeton, rôles et journal d'accès
+// Rôles : patient, doctor (médecin), secretariat, radiologue, admin
+// ─────────────────────────────────────────
+const LOG_FILE = path.join(__dirname, 'data', 'access.log');
+const SESSION_TTL = 8 * 60 * 60 * 1000; // 8 h
+const sessions = new Map();             // jeton -> { user, expires }
+
+// Écrit une ligne JSON dans le journal (qui, quoi, quand, décision)
+function audit(req, event, user, extra = {}) {
+  const entry = {
+    time: new Date().toISOString(),
+    event,
+    ip: req.ip,
+    method: req.method,
+    path: req.originalUrl.split('?')[0],
+    user: user ? user.email : null,
+    role: user ? user.role : null,
+    ...extra
+  };
+  try { fs.appendFileSync(LOG_FILE, JSON.stringify(entry) + '\n'); }
+  catch (e) { console.error('[AUDIT] écriture impossible :', e.message); }
+  console.log('[AUDIT]', event, entry.user || 'anonyme', entry.method, entry.path);
+}
+
+// Middleware : 401 si pas connecté, 403 si le rôle n'a pas le droit
+function requireRole(...roles) {
+  return (req, res, next) => {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    const session = token && sessions.get(token);
+    if (!session || session.expires < Date.now()) {
+      if (session) sessions.delete(token);
+      audit(req, 'ACCES_REFUSE', null, { raison: 'non authentifié' });
+      return res.status(401).json({ error: 'Authentification requise.' });
+    }
+    if (!roles.includes(session.user.role)) {
+      audit(req, 'ACCES_REFUSE', session.user, { raison: 'rôle non autorisé', rolesAutorises: roles });
+      return res.status(403).json({ error: "Accès refusé : le rôle '" + session.user.role + "' n'a pas le droit d'effectuer cette action." });
+    }
+    req.user = session.user;
+    audit(req, 'ACCES_OK', session.user);
+    next();
+  };
 }
 
 // ─────────────────────────────────────────
@@ -76,11 +124,20 @@ app.post('/api/login', async (req, res) => {
   const { email, password } = req.body;
   const users = loadUsers();
   const user = users.find(u => u.email === email);
-  if (!user) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
+  if (!user) {
+    audit(req, 'LOGIN_ECHEC', null, { tentative: email });
+    return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
+  }
   const valid = await bcrypt.compare(password, user.password);
-  if (!valid) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
+  if (!valid) {
+    audit(req, 'LOGIN_ECHEC', { email: user.email, role: user.role });
+    return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
+  }
   const { password: _, ...userSafe } = user;
-  res.json({ message: 'Connexion réussie.', user: userSafe });
+  const token = crypto.randomBytes(32).toString('hex');
+  sessions.set(token, { user: userSafe, expires: Date.now() + SESSION_TTL });
+  audit(req, 'LOGIN_OK', userSafe);
+  res.json({ message: 'Connexion réussie.', user: userSafe, token });
 });
 
 // ─────────────────────────────────────────
@@ -127,7 +184,7 @@ function buildServiceRequest({ examen, patientId, encounterId, practitionerId, p
   };
 }
 
-app.post('/api/prescription', async (req, res) => {
+app.post('/api/prescription', requireRole('doctor'), async (req, res) => {
   const { examen, patientId, encounterId, practitionerId, priority } = req.body;
   if (!examen || !patientId || !encounterId || !practitionerId) {
     return res.status(400).json({ error: 'Champs obligatoires : examen, patientId, encounterId, practitionerId.' });
@@ -152,7 +209,7 @@ app.post('/api/prescription', async (req, res) => {
 });
 
 // Lecture des prescriptions d'un patient (pour l'affichage dans le dossier)
-app.get('/api/prescriptions', async (req, res) => {
+app.get('/api/prescriptions', requireRole('doctor', 'radiologue', 'secretariat', 'admin'), async (req, res) => {
   const patient = req.query.patient;
   if (!patient) return res.status(400).json({ error: 'Paramètre patient requis.' });
   try {
@@ -161,6 +218,17 @@ app.get('/api/prescriptions', async (req, res) => {
   } catch (e) {
     res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
   }
+});
+
+// ─────────────────────────────────────────
+// Route API — Journal d'accès (administrateur uniquement)
+// ─────────────────────────────────────────
+app.get('/api/admin/logs', requireRole('admin'), (req, res) => {
+  if (!fs.existsSync(LOG_FILE)) return res.json([]);
+  const lines = fs.readFileSync(LOG_FILE, 'utf-8').split('\n').filter(Boolean);
+  const entries = lines.slice(-200).map(l => { try { return JSON.parse(l); } catch { return null; } })
+    .filter(Boolean).reverse();
+  res.json(entries);
 });
 
 // ─────────────────────────────────────────
