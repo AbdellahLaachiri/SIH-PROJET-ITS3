@@ -75,6 +75,11 @@
     const dossier = document.createElement('a');
     dossier.className = 'btn'; dossier.href = '/dossier.html'; dossier.textContent = 'Dossier patient';
     links.appendChild(dossier);
+    if (user.role === 'secretariat') {
+      const acc = document.createElement('a');
+      acc.className = 'btn'; acc.href = '/secretariat.html'; acc.textContent = 'Accueil des patients';
+      links.insertBefore(acc, dossier);
+    }
     if (user.role === 'admin') {
       const b = document.createElement('button'); b.textContent = 'Afficher le journal d\'accès'; b.onclick = loadLogs; links.appendChild(b);
     }

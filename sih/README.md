@@ -20,6 +20,8 @@ puis ouvrir http://localhost:3000
 - [x] 4 rôles : secrétariat, médecin, radiologue, administrateur (jeton + 401/403 + journal `data/access.log`)
 - [ ] Reverse proxy HTTPS + refus d'accès + journaux
 
+- [x] Secrétariat : création de patient (pat-XXX) et de consultation (enc-XXX) dans FHIR (/secretariat.html)
+
 ## Comptes du personnel
     node seed-staff.js        (mot de passe par défaut : Sih2026! ; ou STAFF_PASSWORD=...)
 

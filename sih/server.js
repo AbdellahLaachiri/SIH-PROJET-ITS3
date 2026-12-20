@@ -291,6 +291,105 @@ app.get('/api/orthanc/study/:studyId/preview', requireRole(...DOSSIER_ROLES), as
 });
 
 // ─────────────────────────────────────────
+// Secrétariat : création d'un patient et d'une consultation (FHIR)
+// Identifiants à suffixe commun : pat-002 -> enc-002 -> sr-002
+// ─────────────────────────────────────────
+async function fhirPut(type, resource) {
+  const r = await fetch(`${FHIR_URL}/${type}/${resource.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/fhir+json' },
+    body: JSON.stringify(resource)
+  });
+  return { ok: r.ok, body: await r.json() };
+}
+
+const NAME_RE = /^[A-Za-zÀ-ÖØ-öø-ÿ' -]{1,60}$/;
+const GENDERS = ['male', 'female', 'other', 'unknown'];
+
+// Médecins proposés pour une consultation (comptes ayant un identifiant Practitioner)
+app.get('/api/sih/practitioners', requireRole('secretariat'), (req, res) => {
+  const list = loadUsers()
+    .filter(u => u.role === 'doctor' && u.practitionerId)
+    .map(u => ({ practitionerId: u.practitionerId, name: u.name, specialty: u.specialty }));
+  res.json(list);
+});
+
+app.post('/api/sih/patient', requireRole('secretariat'), async (req, res) => {
+  const nom = String(req.body.nom || '').trim();
+  const prenom = String(req.body.prenom || '').trim();
+  const naissance = String(req.body.naissance || '').trim();
+  const sexe = String(req.body.sexe || '').trim();
+  if (!NAME_RE.test(nom) || !NAME_RE.test(prenom)) {
+    return res.status(400).json({ error: 'Nom et prénom obligatoires (lettres, espaces, tirets, 60 caractères maximum).' });
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(naissance) || isNaN(Date.parse(naissance)) || new Date(naissance) > new Date()) {
+    return res.status(400).json({ error: 'Date de naissance invalide (format AAAA-MM-JJ, pas dans le futur).' });
+  }
+  if (!GENDERS.includes(sexe)) return res.status(400).json({ error: 'Sexe invalide.' });
+
+  try {
+    // Pas de doublon : même nom, prénom et date de naissance
+    const same = bundleResources(await fhirGet(`/Patient?family=${encodeURIComponent(nom)}&birthdate=${naissance}&_count=50`))
+      .filter(p => (p.name || []).some(n => (n.family || '').toLowerCase() === nom.toLowerCase()
+        && (n.given || []).some(g => g.toLowerCase() === prenom.toLowerCase())));
+    if (same.length) {
+      return res.status(409).json({ error: `Ce patient existe déjà dans le SIH (${same[0].id}).`, patientId: same[0].id });
+    }
+    // Prochain identifiant : pat-00N
+    const ids = bundleResources(await fhirGet('/Patient?_count=200&_elements=id'))
+      .map(p => parseInt(String(p.id).replace('pat-', ''), 10)).filter(Number.isFinite);
+    const id = 'pat-' + String(Math.max(0, ...ids) + 1).padStart(3, '0');
+
+    const patient = {
+      resourceType: 'Patient',
+      id,
+      identifier: [{ system: 'urn:sih-its:patient', value: id }],
+      name: [{ family: nom, given: [prenom] }],
+      gender: sexe,
+      birthDate: naissance
+    };
+    const r = await fhirPut('Patient', patient);
+    if (!r.ok) return res.status(502).json({ error: 'Le serveur FHIR a refusé le patient.', detail: r.body });
+    console.log(`[FHIR] Patient ${id} créé`);
+    res.status(201).json({ message: 'Patient créé.', patient: r.body });
+  } catch (e) {
+    res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
+  }
+});
+
+app.post('/api/sih/encounter', requireRole('secretariat'), async (req, res) => {
+  const { patientId, practitionerId } = req.body;
+  const motif = String(req.body.motif || '').trim();
+  if (!/^pat-\d+$/.test(patientId || '') || !/^prac-\d+$/.test(practitionerId || '')) {
+    return res.status(400).json({ error: 'Patient (pat-XXX) et médecin (prac-XXX) obligatoires.' });
+  }
+  if (!motif || motif.length > 200) return res.status(400).json({ error: 'Motif obligatoire (200 caractères maximum).' });
+
+  try {
+    if (!(await fhirGet(`/Patient/${patientId}`))) return res.status(404).json({ error: 'Patient introuvable : ' + patientId });
+    const id = 'enc-' + patientId.replace('pat-', '');   // même suffixe que le patient
+    if (await fhirGet(`/Encounter/${id}`)) {
+      return res.status(409).json({ error: `Une consultation existe déjà pour ce patient (${id}).`, encounterId: id });
+    }
+    const encounter = {
+      resourceType: 'Encounter',
+      id,
+      status: 'in-progress',
+      class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB', display: 'ambulatory' },
+      subject: { reference: `Patient/${patientId}` },
+      participant: [{ individual: { reference: `Practitioner/${practitionerId}` } }],
+      reasonCode: [{ text: motif }]
+    };
+    const r = await fhirPut('Encounter', encounter);
+    if (!r.ok) return res.status(502).json({ error: 'Le serveur FHIR a refusé la consultation.', detail: r.body });
+    console.log(`[FHIR] Encounter ${id} créée`);
+    res.status(201).json({ message: 'Consultation créée.', encounter: r.body });
+  } catch (e) {
+    res.status(503).json({ error: 'Serveur FHIR injoignable : ' + e.message });
+  }
+});
+
+// ─────────────────────────────────────────
 // Route API — Journal d'accès (administrateur uniquement)
 // ─────────────────────────────────────────
 app.get('/api/admin/logs', requireRole('admin'), (req, res) => {

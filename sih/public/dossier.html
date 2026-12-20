@@ -158,6 +158,8 @@
       root.appendChild(rc);
     }
 
+    const qp = new URLSearchParams(location.search).get('patient');
+    if (qp) $('pid').value = qp;
     $('open').addEventListener('click', loadRecord);
     $('pid').addEventListener('keydown', e => { if (e.key === 'Enter') loadRecord(); });
     loadRecord();
